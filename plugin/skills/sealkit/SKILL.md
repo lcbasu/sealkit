@@ -7,6 +7,8 @@ description: Build a private-data agent on Terminal 3 (T3N) with the Sealkit MCP
 
 Sealkit's MCP tools do the work; you drive them in order and explain each result in one line.
 
+Terminal 3 publishes its own skill, `t3n-adk-quickstart` (https://docs.terminal3.io/developers/adk/support/ai-coding-assistants), and a Get Started prompt. Use them together: Sealkit's tools run the deploy steps with fixed, tested code; Terminal 3's skill is the reference for platform pitfalls when the developer changes the contract or something fails. `sealkit_check_account` reports whether it is installed; if not, suggest the developer adds it.
+
 ## Order
 
 1. `sealkit_plan` with the developer's goal. Tell them the template it picked and what they must do by hand.
@@ -17,7 +19,7 @@ Sealkit's MCP tools do the work; you drive them in order and explain each result
 6. `sealkit_register`.
 7. `sealkit_seal_secret` (flight: the developer first adds a Duffel **test** token as `DUFFEL_API_KEY` in `.env`).
 8. `sealkit_grant`.
-9. `sealkit_fund_agent` (flight needs at least 300 credits; ask before funding more than that).
+9. `sealkit_fund_agent` once for a new agent (vault 125, flight 300 credits). After that `sealkit_test_call` keeps the agent above its floor by itself and says when it topped up.
 10. `sealkit_test_call` with no function to run the sample calls.
 11. `sealkit_activity_log`, then `sealkit_traction` (offer `publish: true` if `SEALKIT_TRACTION_URL` is set).
 

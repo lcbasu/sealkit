@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { TEMPLATES, matchTemplate } from "../templates.js";
+import { OFFICIAL_SKILL } from "./account.js";
 import { defineTool } from "./types.js";
 
 export const planTool = defineTool({
@@ -28,6 +29,10 @@ export const planTool = defineTool({
         ...secretSteps,
         "Install Rust and the WASM target if missing: rustup target add wasm32-wasip2",
       ],
+      complements: {
+        officialSkill: OFFICIAL_SKILL,
+        how: "Optional: add Terminal 3's official t3n-adk-quickstart skill so the assistant also knows the platform's pitfalls when you change the contract. Sealkit's tools run the steps; the skill explains them.",
+      },
       steps: [
         { tool: "sealkit_check_account", why: "Confirm the key, DID, credits and toolchain before spending anything." },
         { tool: "sealkit_scaffold", why: `Fetch ${template.upstream.repo} at pinned commit ${template.upstream.commit.slice(0, 7)} (${template.upstream.licence}).` },

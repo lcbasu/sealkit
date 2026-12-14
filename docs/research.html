@@ -435,7 +435,7 @@ table.trk th{font-size:12px;white-space:normal;vertical-align:bottom}table.trk t
 <div class="wrap">
 
 <header>
-  <div class="kicker">Sealkit · research · version 1 · 14 December 2026</div>
+  <div class="kicker">Sealkit · research · version 2 · 14 December 2026</div>
   <h1>Terminal 3 SDK, docs and samples: <mark>what Sealkit can call</mark></h1>
   <p class="lede">Every Terminal 3 call Sealkit makes, checked against the installed @terminal3/t3n-sdk 5.47.1 types, the docs and the sample repos; what still needs a real key.</p>
   <nav class="toc2">
@@ -443,7 +443,7 @@ table.trk th{font-size:12px;white-space:normal;vertical-align:bottom}table.trk t
     <a href="#sdk">SDK calls used</a>
     <a href="#docs">Docs findings</a>
     <a href="#samples">Samples and licences</a>
-    <a href="#unknown">Needs a real key</a>
+    <a href="#unknown">Real-key answers</a>
     <a href="#evidence">Evidence</a>
   </nav>
 </header>
@@ -579,14 +579,17 @@ flowchart LR
 </section>
 
 <section id="unknown">
-  <h2>Needs a real key (not verifiable offline)</h2>
+  <h2>Real-key questions, answered on testnet 14 Dec 2026 <span class="pill st-change">v2</span></h2>
   <div class="tbl"><table>
-    <tr><th>Question</th><th>Why it matters</th><th>How to close</th><th>Confidence today</th></tr>
-    <tr><td>Exact error text when a contract is not yet registered (getContractVersion)</td><td>Sealkit treats "not registered / not found / 404" as "register now"</td><td>npm run e2e:real, first run</td><td>moderate</td></tr>
-    <tr><td>Format of ChargeReason.script_name</td><td>Traction credits match it to z:&lt;tid&gt;:&lt;tail&gt; (exact or with @version / :fn suffix)</td><td>read getUsage after e2e:real</td><td>low</td></tr>
-    <tr><td>Credits a full flight run costs</td><td>e2e:real warns below 1,500 (estimate)</td><td>compare getBalance before and after</td><td>low</td></tr>
-    <tr><td>Whether the contract filter on getActivityLog matches the canonical name</td><td>Activity and traction filter by it (and re-filter client side)</td><td>e2e:real activity_log step</td><td>moderate</td></tr>
-    <tr><td>How the grant judges count "your set of unique DIDs"</td><td>Decides whether each developer's DID, or their app users' DIDs, score for Sealkit</td><td>D-3 in plan.html: ask in t.me/terminal3developer</td><td>unknown</td></tr>
+    <tr><th>Question</th><th>Answer (Sealkit e2e, vault, 14 Dec 2026)</th><th>Confidence</th></tr>
+    <tr><td>Does getUsage show charges?</td><td>No: entries [] (no options, {}, kinds ["charge"], limit 10). The org usage report returned zero totals. Activity-log rows carry no amounts.</td><td>high</td></tr>
+    <tr><td>Where do credits show, then?</td><td>getBalance deltas. Balance reads cost 0 (delta over 5 reads). Sealkit now meters each step this way.</td><td>high</td></tr>
+    <tr><td>Step costs</td><td>register 1,350.116309; map update 70.097440; grant 190.608543; store 90.098749; self check 40.106772; fund fee 0</td><td>high</td></tr>
+    <tr><td>Agent out of credit</td><td>invoke() throws InvokeError, HTTP 403, reason insufficient_credit; the row logs outcome denied. 5 credits covered one agent check.</td><td>high</td></tr>
+    <tr><td>Agent balance readable?</td><td>No call in 5.47.1 reads another DID's balance; Sealkit estimates it.</td><td>high</td></tr>
+    <tr><td>getActivityLog contract filter</td><td>Matches the canonical z:&lt;tid&gt;:vault name.</td><td>high</td></tr>
+    <tr><td>Unregistered contract on getContractVersion</td><td>Not observed (the contract already existed); fallback unchanged.</td><td>moderate</td></tr>
+    <tr><td>How judges count unique DIDs</td><td>Still unknown: plan.html D-3.</td><td>unknown</td></tr>
   </table></div>
 </section>
 
@@ -656,7 +659,7 @@ flowchart LR
 <script>
 (function () {
   // Task tracker data. Statuses: To do, In progress, Needs your decision, Blocked, Done, Moved.
-  var UPDATED = "14 December 2026, 10:30 IST";
+  var UPDATED = "14 December 2026, 12:40 IST";
   var STAGES = [
   {
     "k": "done",
@@ -696,9 +699,9 @@ flowchart LR
   {
     "id": 3,
     "s": "open",
-    "st": "Blocked",
+    "st": "Done",
     "size": "S",
-    "t": "Close the five real-key questions",
+    "t": "Close the real-key questions",
     "what": "Run e2e:real",
     "why": "Confirms error texts and charge names",
     "how": "Lokesh: npm run e2e:real",

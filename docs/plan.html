@@ -435,13 +435,15 @@ table.trk th{font-size:12px;white-space:normal;vertical-align:bottom}table.trk t
 <div class="wrap">
 
 <header>
-  <div class="kicker">Sealkit · plan · version 1 · 14 December 2026</div>
-  <h1>Sealkit: a private-data agent on Terminal 3 <mark>from one prompt</mark></h1>
-  <p class="lede">What is built on branch build (PR #1), what still needs a real Terminal 3 key, how it earns unique DIDs by 24 Dec 21:29 IST, and the steps only Lokesh can do.</p>
+  <div class="kicker">Sealkit · plan · version 2 · 14 December 2026</div>
+  <h1>Sealkit ships and runs Terminal 3 apps; <mark>Terminal 3&#39;s guide teaches the platform</mark></h1>
+  <p class="lede">Version 2, after the real testnet runs: where Sealkit sits next to Terminal 3&#39;s own prompt and skill, what each step costs, what is verified, and what Lokesh decides.</p>
   <nav class="toc2">
+    <a href="#position">Positioning</a>
     <a href="#method">Today → going forward</a>
     <a href="#mock">Mock</a>
     <a href="#build">How it's built</a>
+    <a href="#costs">Measured costs</a>
     <a href="#verified">Verified vs pending</a>
     <a href="#traction">Traction plan</a>
     <a href="#decisions">Decisions</a>
@@ -451,7 +453,22 @@ table.trk th{font-size:12px;white-space:normal;vertical-align:bottom}table.trk t
   </nav>
 </header>
 
-<section id="method" class="first">
+
+<section id="position" class="first">
+  <h2>Positioning next to Terminal 3&#39;s own onboarding <span class="pill st-change">v2</span></h2>
+  <div class="tbl"><table>
+    <tr><th>Need</th><th>Terminal 3 Get Started prompt + t3n-adk-quickstart skill</th><th>Sealkit</th></tr>
+    <tr><td>Who writes the code</td><td>The assistant writes quickstart.ts from the docs, page by page, and runs it</td><td>Fixed, tested tools (94 tests); the assistant only calls them</td></tr>
+    <tr><td>What gets built</td><td>The walkthrough vault</td><td>Vault and flight (sealed Duffel key, one egress host, profile placeholders)</td></tr>
+    <tr><td>Re-runs</td><td>Resumes from IDs saved in .env</td><td>Idempotent; skips an unchanged grant (190.6 credits) and map update (70.1)</td></tr>
+    <tr><td>Agent credits</td><td>Funds the agent 5 credits once</td><td>Tops up before an agent call and after insufficient_credit</td></tr>
+    <tr><td>Credit accounting</td><td>Reports the remaining balance at the end</td><td>Per-step ledger from balance deltas</td></tr>
+    <tr><td>Proof for users and judges</td><td>None</td><td>Public traction page per app, Share on X tagging @terminal3io</td></tr>
+    <tr><td>Platform pitfalls and teaching</td><td>Yes: the skill&#39;s pitfalls table</td><td>Points to T3&#39;s skill; check_account reports whether it is installed</td></tr>
+  </table></div>
+  <p class="small">Correction to the brief: Terminal 3&#39;s prompt does run commands itself ("running every command yourself"); it does not only walk a human through steps. The real differences are generated code vs tested tools, one sample vs several, and what happens after the first run. Source: docs.terminal3.io/developers/adk/get-started/ai-assistant-prompt.md, read 14 Dec 2026 · high. The public README states Sealkit&#39;s strengths and frames T3&#39;s guide as the complement (strengths-only rule for comparison copy).</p>
+</section>
+<section id="method">
   <h2>Today → going forward</h2>
   <ul class="key">
     <li><span class="sw sw-bad"></span>Today, missing or wrong</li>
@@ -593,19 +610,41 @@ flowchart LR
   </figure>
 </section>
 
+
+<section id="costs">
+  <h2>Measured costs <span class="pill st-change">v2</span></h2>
+  <p class="small">Source: Sealkit e2e on Terminal 3 testnet, 14 Dec 2026, vault template, account did:t3n:7310f6…5603; balance before minus after each step (.sealkit-e2e/vault/.sealkit.json). Confidence high unless marked.</p>
+  <div class="tbl"><table>
+    <tr><th>Step</th><th>Credits</th><th>Note</th></tr>
+    <tr><td>Register a contract version</td><td>1,350.116309</td><td>vault 0.1.1</td></tr>
+    <tr><td>Map update (point map at contract id)</td><td>70.097440</td><td>now skipped when unchanged</td></tr>
+    <tr><td>Grant (member-delegation update)</td><td>190.608543</td><td>now skipped when unchanged; rewritten after 80 days</td></tr>
+    <tr><td>store, self call</td><td>90.098749</td><td>same on 4 runs</td></tr>
+    <tr><td>check, self call</td><td>40.106772</td><td>same on 2 runs</td></tr>
+    <tr><td>Fund agent, fee beyond the amount</td><td>0</td><td>3 transfers</td></tr>
+    <tr><td>getBalance, getUsage, getActivityLog, org usage report</td><td>0</td><td>delta over 5 reads</td></tr>
+    <tr><td>Agent check (billed to the agent DID)</td><td>at most 5</td><td>5 funded → 1 check, then insufficient_credit · moderate</td></tr>
+    <tr><td>First run, coordinator (incl. 5 moved to agent)</td><td>about 1,936</td><td>20,000 → 18,064.085871</td></tr>
+    <tr><td>Re-run with nothing changed</td><td>90.10, plus 125 moved to the agent when due</td><td>run C</td></tr>
+  </table></div>
+  <p class="small">Testnet&#39;s usage feed (getUsage) returned no entries and the org usage report returned zero totals, which is why traction showed developerCharges 0 in version 1. Version 2 reports credits from the balance ledger.</p>
+</section>
 <section id="verified">
   <h2>Verified vs pending a real key</h2>
   <div class="tbl"><table>
     <tr><th>Part</th><th>Status</th><th>Evidence · confidence</th></tr>
     <tr><td>Every SDK call exists in 5.47.1 types</td><td><span class="pill st-done">Verified</span></td><td><span class="src">docs/research.html#sdk; test/sdk-gateway.test.ts</span> · high</td></tr>
-    <tr><td>12 tools: happy and failure paths</td><td><span class="pill st-done">Verified</span></td><td><span class="src">78 vitest tests; coverage 99.63% statements, 96.05% branches, 100% functions and lines</span> · high</td></tr>
+    <tr><td>12 tools: happy and failure paths</td><td><span class="pill st-done">Verified</span></td><td><span class="src">94 vitest tests; coverage 99.56% statements, 96.7% branches, 99.5% functions, 100% lines</span> · high</td></tr>
     <tr><td>Scaffold + wasm32-wasip2 build of flight and vault through the MCP server</td><td><span class="pill st-done">Verified</span></td><td><span class="src">scripts/ci-wasm.ts run locally; same sha256 twice</span> · high</td></tr>
     <tr><td>MCP over stdio lists 12 tools; keys never in output</td><td><span class="pill st-done">Verified</span></td><td><span class="src">test/server.test.ts; stdio smoke run</span> · high</td></tr>
     <tr><td>Claude Code plugin + marketplace manifests</td><td><span class="pill st-done">Verified</span></td><td><span class="src">claude plugin validate (2.1.309): passed</span> · high</td></tr>
     <tr><td>Traction Worker typecheck and bundle</td><td><span class="pill st-done">Verified</span></td><td><span class="src">wrangler deploy --dry-run: 929 KiB, 197 KiB gzip</span> · high</td></tr>
-    <tr><td>Sign-in, register, maps, seal, grant, fund on testnet</td><td><span class="pill st-blocked">Pending key</span></td><td>npm run e2e:real · unknown until run</td></tr>
-    <tr><td>Agent invoke of search-offers through Duffel test mode</td><td><span class="pill st-blocked">Pending key</span></td><td>npm run e2e:real · unknown until run</td></tr>
-    <tr><td>Activity log contract filter and ChargeReason.script_name format</td><td><span class="pill st-blocked">Pending key</span></td><td>research.html#unknown · low</td></tr>
+    <tr><td>Vault on testnet: sign-in, register, maps, grant, fund, store, agent check, activity log, traction <span class="pill st-change">v2</span></td><td><span class="pill st-done">Verified</span></td><td>e2e runs A, B, C passed; B and C back to back · high</td></tr>
+    <tr><td>A re-run never fails on agent credit <span class="pill st-change">v2</span></td><td><span class="pill st-done">Verified</span></td><td>run C topped up 125 before the agent call · high</td></tr>
+    <tr><td>Credits metric <span class="pill st-change">v2</span></td><td><span class="pill st-done">Fixed</span></td><td>balance-ledger source; run C total 2,264.82 (2,141.82 owner + 123 agent estimate)</td></tr>
+    <tr><td>Activity log contract filter <span class="pill st-change">v2</span></td><td><span class="pill st-done">Verified</span></td><td>returned only z:…:vault rows · high</td></tr>
+    <tr><td>Flight on testnet (sealed Duffel key, egress, search) <span class="pill st-change">v2</span></td><td><span class="pill st-blocked">Needs Duffel key</span></td><td>npm run e2e:real (flight) · unknown</td></tr>
+    <tr><td>Agent per-call cost, exact <span class="pill st-change">v2</span></td><td><span class="pill st-blocked">No API</span></td><td>no call reads an agent balance; bound ≤ 5 · moderate</td></tr>
     <tr><td>Traction page live, Share on X</td><td><span class="pill st-needs-your-decision">Needs deploy</span></td><td>D-7</td></tr>
     <tr><td>GitHub Actions run</td><td><span class="pill st-in-progress">On PR #1</span></td><td>Check the PR's checks tab</td></tr>
   </table></div>
@@ -631,11 +670,13 @@ flowchart LR
   <h2>Decisions needed from you</h2>
   <div class="tbl"><table>
     <tr><th>#</th><th>Question</th><th>Options</th><th>Recommended</th></tr>
-    <tr><td class="w-id">D-3</td><td>How do judges attribute "your set of unique DIDs": the DIDs that use your tool (each developer's own DID and contract), or only DIDs calling your own contracts?</td><td>Ask in Telegram now · assume</td><td><span class="pill p-good">Ask now</span> Draft: "For the Build+Scale grant, if my open-source tool helps developers deploy contracts under their own T3 DIDs, do those developers' DIDs and credits count toward my set of unique DIDs? If you need attribution, would a custom activity-log label (e.g. sealkit=1) or a list of DIDs work?"</td></tr>
+    <tr><td class="w-id">D-3</td><td>How do judges attribute "your set of unique DIDs": the DIDs that use your tool (each developer's own DID and contract), or only DIDs calling your own contracts?</td><td>Ask in Telegram now · assume</td><td><span class="pill p-good">Ask now</span> Also ask (D-9): "Is your claim-page prompt meant to be the only assistant path, or would you list a tool like Sealkit next to it?" Draft: "For the Build+Scale grant, if my open-source tool helps developers deploy contracts under their own T3 DIDs, do those developers' DIDs and credits count toward my set of unique DIDs? If you need attribution, would a custom activity-log label (e.g. sealkit=1) or a list of DIDs work?"</td></tr>
     <tr><td class="w-id">D-4</td><td>When to make lcbasu/sealkit public?</td><td>Right after your e2e:real passes · after the video · at submission</td><td><span class="pill p-good">After e2e:real passes</span> target 16 Dec, so traction gets 8 days</td></tr>
     <tr><td class="w-id">D-5</td><td>Merge PR #1?</td><td>Merge after review · request changes</td><td><span class="pill p-good">Review, then you merge</span> Claude never merges</td></tr>
     <tr><td class="w-id">D-6</td><td>Package and product name: "sealkit" is taken on npm (sealkit-io, an unrelated SDK)</td><td>Keep Sealkit, publish as sealkit-mcp · rename</td><td><span class="pill p-good">Keep, publish sealkit-mcp</span> then switch the plugin command to npx -y sealkit-mcp</td></tr>
     <tr><td class="w-id">D-7</td><td>Deploy the traction Worker?</td><td>Your Cloudflare account, workers.dev · custom domain · skip</td><td><span class="pill p-good">Your CF account, workers.dev</span> free tier</td></tr>
+    <tr><td class="w-id">D-9 <span class="pill st-change">v2</span></td><td>How to stand next to Terminal 3&#39;s prompt and skill?</td><td>Complement: point to their skill, offer Sealkit to T3 as the "ship it" layer · compete head-on · bundle their skill</td><td><span class="pill p-good">Complement + offer to T3</span> Bundle their skill only with written permission (its licence is not stated)</td></tr>
+    <tr><td class="w-id">D-10 <span class="pill st-change">v2</span></td><td>Agent top-up policy (vault)</td><td>Conservative 41/82/125 (upper bound, today) · tight 5/10/25 (from the one-check evidence)</td><td><span class="pill p-good">Keep conservative until measured</span> Unspent top-ups stay in the agent&#39;s balance</td></tr>
     <tr><td class="w-id">D-8</td><td>z-tenant-flight has no LICENSE file (MIT only declared)</td><td>Ask T3 to add one · ignore</td><td><span class="pill p-good">Ask T3 in the same TG post</span> Sealkit never redistributes it either way</td></tr>
   </table></div>
 </section>
@@ -644,11 +685,11 @@ flowchart LR
   <h2>Your steps, in order</h2>
   <div class="tbl"><table>
     <tr><th>#</th><th>Step</th><th>Exact action</th><th>Status</th></tr>
-    <tr><td>1</td><td>Claim a Terminal 3 key</td><td>Sign in at https://www.terminal3.io/claim-page with your work email; copy the key (shown once); enter a campaign code if you have one</td><td><span class="pill st-to-do">To do</span></td></tr>
-    <tr><td>2</td><td>Put the key in .env</td><td>In ~/Developer/sealkit: create .env in your editor with T3N_API_KEY=&lt;key&gt; (git-ignored; never paste it into a chat)</td><td><span class="pill st-to-do">To do</span></td></tr>
+    <tr><td>1</td><td>Claim a Terminal 3 key</td><td>Done</td><td><span class="pill st-done">Done</span></td></tr>
+    <tr><td>2</td><td>Put the key in .env</td><td>Done (~/Developer/sealkit/.env)</td><td><span class="pill st-done">Done</span></td></tr>
     <tr><td>3</td><td>Duffel test token (flight only)</td><td>app.duffel.com in test mode → access token (duffel_test_…) → add DUFFEL_API_KEY=… to the same .env</td><td><span class="pill st-to-do">To do</span></td></tr>
-    <tr><td>4</td><td>Run the real end-to-end</td><td>cd ~/Developer/sealkit &amp;&amp; npm ci &amp;&amp; npm run e2e:real (cheaper first try: npm run e2e:real -- --template vault)</td><td><span class="pill st-to-do">To do</span></td></tr>
-    <tr><td>5</td><td>Send me the output</td><td>Paste the e2e:real output (keys are redacted) so I can close the pending rows and fix any real-node differences</td><td><span class="pill st-to-do">To do</span></td></tr>
+    <tr><td>4</td><td>Run the real end-to-end</td><td>Vault done (runs A, B, C passed). Flight: add DUFFEL_API_KEY, then npm run e2e:real (about 1,700 credits on the first run, plus 300 moved to the agent)</td><td><span class="pill st-in-progress">Vault done</span></td></tr>
+    <tr><td>5</td><td>Send me the flight output</td><td>Paste it (keys are redacted) to measure the flight per-call cost</td><td><span class="pill st-to-do">To do</span></td></tr>
     <tr><td>6</td><td>Ask D-3 (and D-8) in Telegram</td><td>Post the draft in D-3 to t.me/terminal3developer</td><td><span class="pill st-needs-your-decision">Your call</span></td></tr>
     <tr><td>7</td><td>Review and merge PR #1</td><td>github.com/lcbasu/sealkit/pull/1</td><td><span class="pill st-needs-your-decision">Your call</span></td></tr>
     <tr><td>8</td><td>Go public (D-4)</td><td>gh repo edit lcbasu/sealkit --visibility public --accept-visibility-change-consequences</td><td><span class="pill st-needs-your-decision">Your call</span></td></tr>
@@ -682,7 +723,8 @@ flowchart LR
       <li><b>Each developer signs up at T3 with their own DID and test credits</b>: high · <span class="src">docs request-test-tokens.md</span></li>
       <li><b>Registration and storage bill the developer's DID; agent calls bill the agent's DID</b>: high · <span class="src">tokens.md; create-organisation.md</span></li>
       <li><b>Risk: judges may not count tool users' DIDs</b> · D-3 asks; the traction page records DIDs either way · unknown</li>
-      <li><b>Risk: real node differs from the mocked SDK (error texts, charge names)</b> · e2e:real closes it; typed fallbacks exist · moderate</li>
+      <li><b>Real node vs mocked SDK</b>: the vault path matched; insufficient_credit arrives as an InvokeError reason, now mapped · high · <span class="src">e2e runs 14 Dec</span></li>
+      <li><b>Risk: Terminal 3&#39;s claim-page prompt is the default path</b> · D-9: complement and offer, not compete · moderate</li>
       <li><b>Risk: Terminal 3 ships the same thing</b> · their AI prompt and skill guide but do not run the steps or publish proof; offer Sealkit to T3 · moderate</li>
       <li><b>Risk: testnet only</b> · stated in README and every tool; production refused (UNSUPPORTED_ENV) · high</li>
       <li><b>Risk: a coding agent leaks a key</b> · no tool takes a key argument (asserted in test/server.test.ts); output redacted by value and by pattern · high</li>
@@ -740,7 +782,7 @@ flowchart LR
 <script>
 (function () {
   // Task tracker data. Statuses: To do, In progress, Needs your decision, Blocked, Done, Moved.
-  var UPDATED = "14 December 2026, 10:45 IST";
+  var UPDATED = "14 December 2026, 12:40 IST";
   var STAGES = [
   {
     "k": "built",
@@ -803,10 +845,10 @@ flowchart LR
     "st": "Done",
     "size": "M",
     "t": "Tests and CI",
-    "what": "78 tests, coverage gate 90%",
+    "what": "94 tests, coverage gate 90%",
     "why": "Industry bar",
     "how": "FakeT3 seam, mocked SDK, in-memory MCP client",
-    "done": "99.63% statements, 96.05% branches",
+    "done": "94 tests; 99.56% statements, 96.7% branches",
     "ref": ".github/workflows/ci.yml"
   },
   {
@@ -836,25 +878,37 @@ flowchart LR
   {
     "id": 7,
     "s": "live",
-    "st": "Blocked",
+    "st": "Done",
     "size": "S",
-    "t": "Real testnet e2e",
-    "what": "npm run e2e:real",
+    "t": "Real testnet e2e (vault)",
+    "what": "npm run e2e:real -- --template vault",
     "why": "Closes pending rows",
-    "how": "Lokesh runs with his key",
-    "done": "Script prints E2E passed",
+    "how": "Runs A, B, C on 14 Dec",
+    "done": "Two back-to-back passes",
     "ref": "scripts/e2e-real.ts"
   },
   {
     "id": 8,
     "s": "live",
-    "st": "To do",
+    "st": "Done",
     "size": "S",
-    "t": "Fix any real-node differences",
-    "what": "From e2e:real output",
-    "why": "Error texts, charge names",
-    "how": "Claude patches + tests",
-    "done": "Second e2e:real passes",
+    "t": "Fix credits metric and agent run-out",
+    "what": "Balance ledger, auto top-up, skip no-op paid steps",
+    "why": "Credits are 80% of judging; re-runs failed",
+    "how": "Commits 43ad5df, b655cd7",
+    "done": "Run C passed with a top-up; traction total 2,264.82",
+    "ref": "src/agent-credits.ts"
+  },
+  {
+    "id": 13,
+    "s": "live",
+    "st": "Blocked",
+    "size": "S",
+    "t": "Flight e2e",
+    "what": "npm run e2e:real",
+    "why": "Second template: sealed key + egress",
+    "how": "Needs DUFFEL_API_KEY",
+    "done": "Search returns offers",
     "ref": ""
   },
   {

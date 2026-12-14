@@ -1,8 +1,17 @@
 # Sealkit
 
-Ship a private-data agent on [Terminal 3](https://terminal3.io) from one prompt in Claude Code, Codex or Cursor.
+Ship a private-data agent on [Terminal 3](https://terminal3.io) from one prompt, and keep it running.
 
-Type *"build me an agent that books flights without seeing the passport"*. Your coding agent uses Sealkit's tools to check your Terminal 3 account, scaffold the contract from Terminal 3's own sample, build it to WASM, register it under your DID, seal the vendor key inside the enclave, allow exactly one egress host, run a test call and read the activity log. Then it publishes a traction page for your app.
+Sealkit is an MCP server your coding agent calls (Claude Code, Codex, Cursor). Every step is a tested tool rather than code the assistant writes on the fly:
+
+- **It does the work.** Builds the contract, registers it under your DID, seals the vendor key in the enclave, grants one egress host, and calls the contract as you and as your agent.
+- **Re-runs just work.** Steps are idempotent, unchanged grants and maps are skipped (they cost credits), and your agent is topped up automatically before it runs out.
+- **Every credit is accounted for.** Each step records what it cost, measured from your balance.
+- **Every app gets a public traction page.** Unique DIDs, calls, credits and ledger receipts, with a "Share on X" link that tags @terminal3io.
+
+Type *"build me an agent that books flights without seeing the passport"* and that is what happens.
+
+**Use it with Terminal 3's own guide.** Terminal 3's [Get Started prompt](https://docs.terminal3.io/developers/adk/get-started/ai-assistant-prompt) and official [`t3n-adk-quickstart` skill](https://docs.terminal3.io/developers/adk/support/ai-coding-assistants) teach the platform; Sealkit ships apps on it. Sealkit's skill tells your assistant to use theirs for platform pitfalls, and `sealkit_check_account` tells you if it is installed.
 
 **Testnet only.** Sealkit runs against Terminal 3 testnet and refuses any other environment. Duffel runs in test mode. No real bookings, no real money.
 
@@ -43,10 +52,30 @@ Needs Node.js 22+, git, and Rust with the WASM target: `rustup target add wasm32
 | 6 | `sealkit_register` | Registers `z:<your tid>:flight` and its private maps |
 | 7 | `sealkit_seal_secret` | Seals the Duffel test key in the contract's `secrets` map |
 | 8 | `sealkit_grant` | Agent may call `search-offers` and `book-offer`; egress `api.duffel.com` only |
-| 9 | `sealkit_fund_agent` | Moves credits from you to your agent (agents pay their own calls) |
-| 10 | `sealkit_test_call` | Seals the fictional sample traveller as you, then searches as the agent |
+| 9 | `sealkit_fund_agent` | Funds a new agent once (agents pay their own calls) |
+| 10 | `sealkit_test_call` | Calls as you, then as the agent; tops the agent up first if its estimated balance is under the floor |
 | 11 | `sealkit_activity_log` | Reads the tamper-evident log: who called, for whom, outcome, entry hash |
 | 12 | `sealkit_traction` | Builds the app's snapshot: unique DIDs, calls, credits, receipts |
+
+## Measured costs (Terminal 3 testnet)
+
+Source: Sealkit's own e2e runs on 14 Dec 2026, vault template, measured as the developer's balance before minus after each step.
+
+| Step | Credits |
+| --- | --- |
+| Register a contract version | 1,350.12 |
+| Point a map at the contract (map update) | 70.10 |
+| Grant the agent (delegation update) | 190.61 |
+| Store a record as the customer (self call) | 90.10 |
+| `check` as a self call | 40.11 |
+| Fund the agent (transfer fee on top of the amount moved) | 0 |
+| Read balance, activity log or usage | 0 |
+| First full run (register, map, grant, store, agent check) | about 1,700, plus 125 moved to the agent |
+| Re-run with nothing changed (store, agent check, top-up when due) | about 90, plus 125 moved to the agent when it nears empty |
+
+Agent calls are billed to the agent's own DID, which no Terminal 3 call can read. An agent funded 5 credits ran exactly one `check`, then the next was refused with `insufficient_credit`. Sealkit therefore assumes 41 credits per vault call (the self-call cost, an upper bound), keeps the agent above 82, and tops up 125 at a time. Credits moved to the agent stay in the agent's balance until it spends them. `SEALKIT_AUTO_TOPUP=off` turns top-ups off.
+
+Terminal 3 testnet's usage feed (`getUsage`) returned no entries for this account, so Sealkit's credit figures come from balance deltas, not from the feed.
 
 ## Templates
 
@@ -86,7 +115,7 @@ Research notes: [docs/research.html](docs/research.html). Plan: [docs/plan.html]
 
 ## Attribution
 
-Sealkit contains no Terminal 3 code. Its scaffold step fetches Terminal 3's public samples into your own project, where they keep their licences. Built on [`@terminal3/t3n-sdk`](https://www.npmjs.com/package/@terminal3/t3n-sdk) (MIT) and the [Model Context Protocol SDK](https://github.com/modelcontextprotocol/typescript-sdk) (MIT). Terminal 3 is a trademark of its owner; Sealkit is an independent project. See [NOTICE](NOTICE).
+Sealkit contains no Terminal 3 code. It points to Terminal 3's own `t3n-adk-quickstart` skill and Get Started prompt rather than copying them. Its scaffold step fetches Terminal 3's public samples into your own project, where they keep their licences. Built on [`@terminal3/t3n-sdk`](https://www.npmjs.com/package/@terminal3/t3n-sdk) (MIT) and the [Model Context Protocol SDK](https://github.com/modelcontextprotocol/typescript-sdk) (MIT). Terminal 3 is a trademark of its owner; Sealkit is an independent project. See [NOTICE](NOTICE).
 
 ## Licence
 

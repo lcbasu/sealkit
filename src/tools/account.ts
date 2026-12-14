@@ -1,5 +1,21 @@
 import { projectDirSchema, T3N_KEY_HINT, type ToolContext } from "../context.js";
+import { join } from "node:path";
+import { exists } from "../context.js";
 import { credits, defineTool } from "./types.js";
+
+/** Terminal 3's own skill file for coding assistants. Sealkit points to it rather than copying it. */
+export const OFFICIAL_SKILL = {
+  name: "t3n-adk-quickstart",
+  by: "Terminal 3",
+  url: "https://docs.terminal3.io/developers/adk/support/ai-coding-assistants",
+  installClaudeCode: ".claude/skills/t3n-adk-quickstart/SKILL.md (project) or ~/.claude/skills/t3n-adk-quickstart/SKILL.md",
+};
+
+export async function officialSkillInstalled(projectDir: string, home: string | undefined): Promise<boolean> {
+  const rel = join(".claude", "skills", "t3n-adk-quickstart", "SKILL.md");
+  if (await exists(join(projectDir, rel))) return true;
+  return home !== undefined && home !== "" && (await exists(join(home, rel)));
+}
 
 export async function toolchainStatus(ctx: ToolContext): Promise<{ git: boolean; cargo: boolean; wasm32Wasip2: boolean; fix: string[] }> {
   const ok = async (cmd: string, args: string[]): Promise<string | null> => {
@@ -30,6 +46,7 @@ export const checkAccountTool = defineTool({
   async handler({ projectDir }, ctx) {
     const env = await ctx.projectEnv(projectDir);
     const toolchain = await toolchainStatus(ctx);
+    const officialSkill = { ...OFFICIAL_SKILL, installed: await officialSkillInstalled(projectDir, ctx.deps.env.HOME) };
     const configured = {
       T3N_API_KEY: Boolean(env.T3N_API_KEY),
       ORG_DID: Boolean(env.ORG_DID),
@@ -38,7 +55,7 @@ export const checkAccountTool = defineTool({
       DUFFEL_API_KEY: Boolean(env.DUFFEL_API_KEY),
     };
     if (!configured.T3N_API_KEY) {
-      return { network: "testnet", configured, toolchain, account: null, next: T3N_KEY_HINT };
+      return { network: "testnet", configured, toolchain, officialSkill, account: null, next: T3N_KEY_HINT };
     }
     ctx.environment(env);
     const { session } = await ctx.session(projectDir);
@@ -48,6 +65,7 @@ export const checkAccountTool = defineTool({
       network: "testnet",
       configured,
       toolchain,
+      officialSkill,
       account: {
         did: session.tenantDid,
         credits: credits(balance.available),

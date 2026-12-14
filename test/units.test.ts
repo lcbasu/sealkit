@@ -189,3 +189,19 @@ describe("traction snapshot", () => {
     expect(chargeMatches(`${contract}x`, contract)).toBe(false);
   });
 });
+
+describe("official Terminal 3 skill detection", () => {
+  it("finds t3n-adk-quickstart in the project or home skills folder", async () => {
+    const { officialSkillInstalled } = await import("../src/tools/account.js");
+    const project = await tmp();
+    const home = await tmp();
+    expect(await officialSkillInstalled(project, undefined)).toBe(false);
+    expect(await officialSkillInstalled(project, home)).toBe(false);
+    await mkdir(join(home, ".claude/skills/t3n-adk-quickstart"), { recursive: true });
+    await writeFile(join(home, ".claude/skills/t3n-adk-quickstart/SKILL.md"), "x");
+    expect(await officialSkillInstalled(project, home)).toBe(true);
+    await mkdir(join(project, ".claude/skills/t3n-adk-quickstart"), { recursive: true });
+    await writeFile(join(project, ".claude/skills/t3n-adk-quickstart/SKILL.md"), "x");
+    expect(await officialSkillInstalled(project, "")).toBe(true);
+  });
+});
