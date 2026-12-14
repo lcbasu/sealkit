@@ -67,7 +67,7 @@ describe("flight template, prompt to traction", () => {
 
     const traction = await call(h, "sealkit_traction", { projectDir: dir, appName: "Blind flight booker" });
     const snap = traction.body.snapshot as Record<string, unknown>;
-    expect(snap).toMatchObject({ uniqueDids: 2, customers: 1, agents: 1, calls: { total: 2, success: 2, denied: 0, error: 0 }, credits: { developerCharges: 1716.098749, agentFunded: 300, agentEstimatedSpend: 50, total: 1766.098749, source: "balance-ledger" } });
+    expect(snap).toMatchObject({ uniqueDids: 2, customers: 1, agents: 1, calls: { total: 2, success: 2, denied: 0, error: 0 }, credits: { developerCharges: 1841.018481, agentFunded: 300, agentEstimatedSpend: 50, total: 1891.018481, source: "balance-ledger" } });
     expect(traction.body.published).toBe(false);
 
     // One sign-in for the whole run: the session is cached.
@@ -81,7 +81,7 @@ describe("flight template, prompt to traction", () => {
 
     // Re-running the idempotent steps changes nothing.
     expect((await call(h, "sealkit_scaffold", { template: "flight", projectDir: dir })).body.status).toBe("already-scaffolded");
-    expect((await call(h, "sealkit_register", { projectDir: dir })).body).toMatchObject({ status: "already-registered", contractId: 41, maps: { secrets: "updated" } });
+    expect((await call(h, "sealkit_register", { projectDir: dir })).body).toMatchObject({ status: "already-registered", contractId: 41, maps: { secrets: "unchanged" } });
     expect((await call(h, "sealkit_setup_agent", { projectDir: dir })).body.agent).toMatchObject({ status: "from-env" });
   });
 });

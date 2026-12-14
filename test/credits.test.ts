@@ -31,7 +31,7 @@ describe("agent credit floor", () => {
     expect(run1.ok).toBe(true);
     // 5 is under the 82-credit floor, so Sealkit topped up before the agent call.
     expect((run1.body.calls as { agentTopUps?: unknown[] }[])[1]!.agentTopUps).toEqual([
-      { credits: 125, reason: expect.stringContaining("below the 82-credit floor") as unknown, transferFeeCredits: 1 },
+      { credits: 125, reason: expect.stringContaining("below the 82-credit floor") as unknown, transferFeeCredits: 0 },
     ]);
     const run2 = await call(h, "sealkit_test_call", { projectDir: dir });
     const run3 = await call(h, "sealkit_test_call", { projectDir: dir });
@@ -131,5 +131,30 @@ describe("credits ledger (balance deltas)", () => {
     expect(computeSnapshot({ ...base, usage: [] }).credits).toMatchObject({ source: "none", total: 0 });
     // Agent spend never exceeds what was funded.
     expect(computeSnapshot({ ...base, usage: [], agentLedger: { funded: 5_000_000, estSpent: 41_000_000 } }).credits).toMatchObject({ agentEstimatedSpend: 5 });
+  });
+});
+
+describe("re-runs skip paid steps that would change nothing", () => {
+  it("writes the grant once, skips it while unchanged, rewrites on change, force, or near expiry", async () => {
+    const { h, dir } = await vaultProject();
+    expect(h.t3.grants).toHaveLength(1);
+    const again = await call(h, "sealkit_grant", { projectDir: dir });
+    expect(String(again.body.status)).toContain("unchanged");
+    expect(h.t3.grants).toHaveLength(1);
+    await call(h, "sealkit_grant", { projectDir: dir, force: true });
+    expect(h.t3.grants).toHaveLength(2);
+    await call(h, "sealkit_grant", { projectDir: dir, hosts: ["api.example.com"] });
+    expect(h.t3.grants).toHaveLength(3);
+    (h.ctx.deps as { now: () => Date }).now = () => new Date("2027-03-20T00:00:00Z");
+    await call(h, "sealkit_grant", { projectDir: dir, hosts: ["api.example.com"] });
+    expect(h.t3.grants).toHaveLength(4);
+  });
+
+  it("re-registering the same version leaves maps alone", async () => {
+    const { h, dir } = await vaultProject();
+    const before = h.t3.balance;
+    const r = await call(h, "sealkit_register", { projectDir: dir });
+    expect(r.body).toMatchObject({ status: "already-registered", maps: { vault: "unchanged" } });
+    expect(h.t3.balance).toBe(before);
   });
 });

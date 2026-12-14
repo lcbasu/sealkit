@@ -25,18 +25,19 @@ import { getTemplate } from "../src/templates.js";
 export const TID = "ab".repeat(20);
 
 /**
- * Base-unit costs. store and check are measured on testnet (14 Dec 2026, self
- * calls on the vault); the others are filled in from the measured e2e run and
- * otherwise stand in. agentCall: an agent funded 5 credits ran exactly one check.
+ * Base-unit costs measured on Terminal 3 testnet on 14 Dec 2026 (balance
+ * before minus after, Sealkit e2e on the vault): register, map, grant, store,
+ * check, fundFee. Not measured (stand-ins): seal, org, agent. agentCall: an
+ * agent funded 5 credits ran exactly one check, so one call is at most 5.
  */
 export const COST = {
-  register: 1_500_000_000,
-  map: 20_000_000,
+  register: 1_350_116_309,
+  map: 70_097_440,
   seal: 10_000_000,
-  grant: 15_000_000,
+  grant: 190_608_543,
   store: 90_098_749,
   check: 40_106_772,
-  fundFee: 1_000_000,
+  fundFee: 0,
   org: 30_000_000,
   agent: 30_000_000,
   agentCall: 4_000_000,

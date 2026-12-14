@@ -190,6 +190,10 @@ export interface Manifest {
   traction?: { appId: string; pageUrl: string };
   spend?: SpendEntry[];
   agentLedger?: AgentLedger;
+  /** Maps last pointed at this contract id (skips a metered map-update on re-runs). */
+  maps?: { contractId: number; tails: string[] };
+  /** Last grant written (skips a metered delegation update on re-runs while it is unchanged and fresh). */
+  granted?: { agent: string; contract: string; functions: string[]; hosts: string[]; at: string };
 }
 
 const manifestSchema = z.object({
@@ -213,6 +217,8 @@ const manifestSchema = z.object({
     )
     .optional(),
   agentLedger: z.object({ did: z.string(), funded: z.number(), estSpent: z.number(), calls: z.number().int() }).optional(),
+  maps: z.object({ contractId: z.number().int(), tails: z.array(z.string()) }).optional(),
+  granted: z.object({ agent: z.string(), contract: z.string(), functions: z.array(z.string()), hosts: z.array(z.string()), at: z.string() }).optional(),
 });
 
 export const MANIFEST = ".sealkit.json";

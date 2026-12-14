@@ -5,6 +5,7 @@ import { canonicalContract, type Grant } from "../t3/gateway.js";
 import { readWasm } from "./build.js";
 import { defineTool } from "./types.js";
 
+const GRANT_REFRESH_MS = 80 * 86_400_000;
 const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
 export const registerTool = defineTool({
@@ -50,8 +51,15 @@ export const registerTool = defineTool({
     fresh.registered = { name: contract, version, contractId, at: ctx.deps.now().toISOString() };
     await writeManifest(projectDir, fresh);
 
-    const maps: Record<string, "created" | "updated"> = {};
-    for (const tail of template.maps) maps[tail] = (await ctx.metered(projectDir, session, `map ${tail}`, () => session.upsertPrivateMap(tail, [contractId]))).result;
+    const maps: Record<string, "created" | "updated" | "unchanged"> = {};
+    const known = fresh.maps?.contractId === contractId ? fresh.maps.tails : [];
+    for (const tail of template.maps) {
+      // A map-update costs ~70 credits (measured); skip it when the map already points at this contract id.
+      maps[tail] = known.includes(tail) ? "unchanged" : (await ctx.metered(projectDir, session, `map ${tail}`, () => session.upsertPrivateMap(tail, [contractId]))).result;
+    }
+    const after = (await readManifest(projectDir)).manifest;
+    after.maps = { contractId, tails: [...template.maps] };
+    await writeManifest(projectDir, after);
     return {
       status,
       contract,
@@ -120,9 +128,10 @@ export const grantTool = defineTool({
     projectDir: projectDirSchema,
     functions: z.array(z.string().regex(/^[a-z][a-z0-9-]*$/)).min(1).max(10).optional().describe("Functions to grant. Default: the template's agent functions."),
     hosts: z.array(z.string().max(253)).max(5).optional().describe("Egress hosts. Default: the template's single host (or none)."),
+    force: z.boolean().optional().describe("Write the grant even if the same one was written in the last 80 days."),
   },
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-  async handler({ projectDir, functions, hosts }, ctx) {
+  async handler({ projectDir, functions, hosts, force }, ctx) {
     const { manifest, template } = await readManifest(projectDir);
     const fns = functions ?? [...template.agentFunctions];
     const refused = fns.filter((f) => !template.agentFunctions.includes(f));
@@ -138,10 +147,21 @@ export const grantTool = defineTool({
     const agentDid = ctx.requireEnv(env, "AGENT_DID", "Run sealkit_setup_agent first.");
     const contract = canonicalContract(session.tenantDid, manifest.tail);
     const grants: Grant[] = fns.map((fn) => ({ grantee: agentDid, contract_id: contract, function: fn, scopes: [], allowed_hosts: allowed }));
-    await ctx.metered(projectDir, session, "grant", () => session.grant(grants));
+    const same = (a: readonly string[], b: readonly string[]) => [...a].sort().join(",") === [...b].sort().join(",");
+    const prev = manifest.granted;
+    const fresh = prev !== undefined && ctx.deps.now().getTime() - Date.parse(prev.at) < GRANT_REFRESH_MS;
+    const unchanged = force !== true && fresh && prev.agent === agentDid && prev.contract === contract && same(prev.functions, fns) && same(prev.hosts, allowed);
+    if (!unchanged) {
+      // A delegation update costs ~190 credits (measured), so it is written only when something changed or it nears the 90-day expiry.
+      await ctx.metered(projectDir, session, "grant", () => session.grant(grants));
+      const m = (await readManifest(projectDir)).manifest;
+      m.granted = { agent: agentDid, contract, functions: fns, hosts: allowed, at: ctx.deps.now().toISOString() };
+      await writeManifest(projectDir, m);
+    }
     const extra = allowed.filter((h) => !template.egressHosts.includes(h));
     return {
       granted: { agent: agentDid, contract, functions: fns, egressHosts: allowed },
+      status: unchanged ? "unchanged (same grant written within 80 days; pass force: true to rewrite)" : "written",
       ...(extra.length > 0 && { warning: `The ${template.id} contract only calls ${template.egressHosts.join(", ") || "no host"}; ${extra.join(", ")} widens egress for no reason.` }),
       expires: "90 days after this call (Terminal 3 default); run again to renew.",
       next: "sealkit_fund_agent",
