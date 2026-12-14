@@ -27,6 +27,12 @@ export default tseslint.config(
       "@typescript-eslint/no-unsafe-assignment": "off",
       "@typescript-eslint/no-unsafe-member-access": "off",
       "@typescript-eslint/unbound-method": "off",
+      // Fakes throw injected values and alias `this` to build closures.
+      "@typescript-eslint/only-throw-error": "off",
+      "@typescript-eslint/no-this-alias": "off",
+      "@typescript-eslint/no-dynamic-delete": "off",
+      "@typescript-eslint/no-confusing-void-expression": "off",
+      "@typescript-eslint/no-unnecessary-condition": "off",
     },
   },
 );

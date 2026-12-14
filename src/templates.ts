@@ -128,7 +128,12 @@ export function getTemplate(id: string): Template | undefined {
 
 /** Pick the template whose keywords best match a free-text goal. Ties and no match fall back to the vault. */
 export function matchTemplate(goal: string): { template: Template; score: number; matched: string[] } {
-  const words = new Set(goal.toLowerCase().match(/[a-z0-9]+/g) ?? []);
+  const words = new Set<string>();
+  for (const w of goal.toLowerCase().match(/[a-z0-9]+/g) ?? []) {
+    words.add(w);
+    // Cheap stemming so "books", "flights", "booking" and "verified" hit their keywords.
+    for (const suffix of ["ing", "ed", "es", "s"]) if (w.length > suffix.length + 2 && w.endsWith(suffix)) words.add(w.slice(0, -suffix.length));
+  }
   let best: { template: Template; score: number; matched: string[] } | undefined;
   for (const t of TEMPLATES) {
     const matched = t.keywords.filter((k) => words.has(k));
