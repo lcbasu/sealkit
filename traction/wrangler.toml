@@ -1,4 +1,4 @@
-# Sealkit traction Worker. Not deployed yet: Lokesh decides when.
+# Sealkit traction Worker, live at https://sealkit-traction.lokesh-4ec.workers.dev.
 # Deploy: npx wrangler kv namespace create APPS, paste the id below, then npm run deploy.
 name = "sealkit-traction"
 main = "src/worker.ts"
@@ -8,4 +8,4 @@ minify = true
 
 [[kv_namespaces]]
 binding = "APPS"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "a5836cc18d5a4655b3d52f85a7e63164"
