@@ -1,0 +1,11 @@
+# Sealkit traction Worker. Not deployed yet: Lokesh decides when.
+# Deploy: npx wrangler kv namespace create APPS, paste the id below, then npm run deploy.
+name = "sealkit-traction"
+main = "src/worker.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+minify = true
+
+[[kv_namespaces]]
+binding = "APPS"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"

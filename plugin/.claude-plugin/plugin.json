@@ -1,0 +1,16 @@
+{
+  "name": "sealkit",
+  "version": "0.1.0",
+  "description": "Ship a private-data agent on Terminal 3 from one prompt: scaffold from Terminal 3's samples, build WASM, register, seal the vendor key, grant one egress host, test, and publish a traction page.",
+  "author": { "name": "Lokesh Basu" },
+  "homepage": "https://github.com/lcbasu/sealkit",
+  "repository": "https://github.com/lcbasu/sealkit",
+  "license": "Apache-2.0",
+  "keywords": ["terminal3", "t3n", "privacy", "tee", "agents"],
+  "mcpServers": {
+    "sealkit": {
+      "command": "npx",
+      "args": ["-y", "github:lcbasu/sealkit"]
+    }
+  }
+}
