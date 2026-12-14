@@ -2,6 +2,7 @@ import { z } from "zod";
 import { projectDirSchema, readManifest, upsertEnvFile } from "../context.js";
 import { SealkitError } from "../errors.js";
 import { BASE_UNITS_PER_CREDIT } from "../t3/gateway.js";
+import { estimatedBalance, fundAndRecord } from "../agent-credits.js";
 import { credits, defineTool } from "./types.js";
 
 const DID_RE = /^did:t3n:[0-9a-fA-F]{40}$/;
@@ -34,7 +35,7 @@ export const setupAgentTool = defineTool({
         orgStatus = "reused";
       } else {
         // Not idempotent on Terminal 3: every call makes a new organisation, so record it straight away.
-        orgDid = await session.createOrganisation(orgName ?? "Sealkit apps");
+        orgDid = (await ctx.metered(projectDir, session, "create_organisation", () => session.createOrganisation(orgName ?? "Sealkit apps"))).result;
         orgStatus = "created";
       }
       await upsertEnvFile(projectDir, { ORG_DID: orgDid });
@@ -56,13 +57,13 @@ export const setupAgentTool = defineTool({
       return { organisation: { did: orgDid, status: orgStatus }, agent: { did: existingAgent, status: "from-env" }, next: "sealkit_register" };
     }
 
-    const created = await session.createAgent(orgDid, agentName ?? `${template.id} agent`);
+    const { result: created } = await ctx.metered(projectDir, session, "create_agent", () => session.createAgent(orgDid, agentName ?? `${template.id} agent`));
     ctx.redactor.add(created.apiKey);
     await upsertEnvFile(projectDir, { AGENT_DID: created.agentDid, AGENT_API_KEY: created.apiKey });
     return {
       organisation: { did: orgDid, status: orgStatus },
       agent: { did: created.agentDid, status: "created", apiKey: "saved to .env as AGENT_API_KEY (not shown)" },
-      next: `sealkit_register, then sealkit_fund_agent with at least ${template.minAgentCredits} credits`,
+      next: `sealkit_register, then sealkit_fund_agent with at least ${template.agentCredits.topUp} credits`,
     };
   },
 });
@@ -78,26 +79,17 @@ export const fundAgentTool = defineTool({
   },
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
   async handler({ projectDir, credits: amount }, ctx) {
-    const { template } = await readManifest(projectDir);
+    const { template, manifest } = await readManifest(projectDir);
     const { session, env } = await ctx.session(projectDir);
     const agentDid = ctx.requireEnv(env, "AGENT_DID", "Run sealkit_setup_agent first.");
     const before = await ctx.retryRead(() => session.getBalance());
-    const baseUnits = amount * BASE_UNITS_PER_CREDIT;
-    if (before.available < baseUnits) {
-      throw new SealkitError(
-        "INSUFFICIENT_CREDIT",
-        `Your balance is ${credits(before.available)} credits; funding ${amount} needs more.`,
-        "Fund a smaller amount, or claim more test credits (campaign codes on the claim page add credits).",
-      );
-    }
-    const { seqNo } = await session.fundAgent(agentDid, baseUnits);
+    const { seqNo, feeBaseUnits } = await fundAndRecord(ctx, projectDir, session, agentDid, amount, "fund_agent");
+    const est = estimatedBalance(manifest.agentLedger, agentDid) + amount * BASE_UNITS_PER_CREDIT;
     return {
-      funded: { agent: agentDid, credits: amount, ledgerSeq: seqNo },
+      funded: { agent: agentDid, credits: amount, ledgerSeq: seqNo, transferFeeCredits: credits(feeBaseUnits) },
       yourCreditsBefore: credits(before.available),
-      note:
-        amount < template.minAgentCredits
-          ? `The ${template.id} template's agent needs at least ${template.minAgentCredits} credits in total; Terminal 3 has no call to read an agent's balance, so keep track of what you fund.`
-          : "Terminal 3 has no call to read an agent's balance, so keep track of what you fund.",
+      agentEstimatedCredits: credits(est),
+      note: `Terminal 3 has no call to read an agent's balance; Sealkit estimates it (${String(template.agentCredits.perCall)} credits per ${template.id} agent call) and sealkit_test_call tops it up to stay above ${String(template.agentCredits.floor)} credits.`,
       next: "sealkit_test_call",
     };
   },

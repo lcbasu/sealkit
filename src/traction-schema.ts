@@ -38,7 +38,18 @@ export const snapshotSchema = z.object({
     error: z.number().int().nonnegative(),
   }),
   byFunction: z.record(z.string().max(64), z.number().int().nonnegative()).refine((r) => Object.keys(r).length <= 32, "too many functions"),
-  credits: z.object({ developerCharges: z.number().nonnegative(), note: z.string().max(300) }),
+  credits: z.object({
+    /** Credits charged to the owner's DID for this app (registration, maps, sealing, grants, self calls, transfer fees). */
+    developerCharges: z.number().nonnegative(),
+    /** Credits the owner moved to the app's agent. */
+    agentFunded: z.number().nonnegative(),
+    /** Credits the agent has spent, estimated (no Terminal 3 call reads an agent's balance); never above agentFunded. */
+    agentEstimatedSpend: z.number().nonnegative(),
+    /** developerCharges + agentEstimatedSpend. */
+    total: z.number().nonnegative(),
+    source: z.enum(["balance-ledger", "usage-feed", "none"]),
+    note: z.string().max(400),
+  }),
   firstCallAt: z.iso.datetime().optional(),
   lastCallAt: z.iso.datetime().optional(),
   truncated: z.boolean(),
@@ -76,8 +87,18 @@ export function chargeMatches(scriptName: string, contract: string): boolean {
   return scriptName === contract || scriptName.startsWith(`${contract}@`) || scriptName.startsWith(`${contract}:`) || scriptName.startsWith(`${contract}/`);
 }
 
+export interface SnapshotSpend {
+  charged: number;
+  transfer?: number;
+}
+
+export interface SnapshotAgentLedger {
+  funded: number;
+  estSpent: number;
+}
+
 export const CREDITS_NOTE =
-  "Charges billed to the developer's own DID for this app (registration, storage, self calls). Calls billed to agent DIDs are not readable through the SDK.";
+  "Owner charges are the owner's balance before minus after each Sealkit step (Terminal 3 testnet's usage feed returns no entries). Agent spend is an estimate: Terminal 3 has no call that reads an agent's balance.";
 
 export function computeSnapshot(input: {
   name: string;
@@ -86,6 +107,8 @@ export function computeSnapshot(input: {
   maps: readonly string[];
   entries: readonly SnapshotEntry[];
   usage: readonly SnapshotUsage[];
+  spend?: readonly SnapshotSpend[];
+  agentLedger?: SnapshotAgentLedger;
   truncated: boolean;
   now: Date;
 }): Snapshot {
@@ -138,7 +161,7 @@ export function computeSnapshot(input: {
     agents: agents.size,
     calls,
     byFunction,
-    credits: { developerCharges: Math.round(charged) / 1_000_000, note: CREDITS_NOTE },
+    credits: creditsFor(charged, input.spend ?? [], input.agentLedger),
     ...(first !== undefined && { firstCallAt: new Date(first).toISOString() }),
     ...(last !== undefined && { lastCallAt: new Date(last).toISOString() }),
     truncated: input.truncated,
@@ -146,8 +169,26 @@ export function computeSnapshot(input: {
   };
 }
 
+const toCredits = (baseUnits: number): number => Math.round(baseUnits) / 1_000_000;
+
+function creditsFor(usageCharged: number, spend: readonly SnapshotSpend[], agent: SnapshotAgentLedger | undefined): Snapshot["credits"] {
+  const ledger = spend.reduce((sum, e) => sum + e.charged, 0);
+  const source = ledger > 0 ? "balance-ledger" : usageCharged > 0 ? "usage-feed" : "none";
+  const developer = source === "balance-ledger" ? ledger : usageCharged;
+  const funded = agent?.funded ?? 0;
+  const agentSpend = Math.min(funded, agent?.estSpent ?? 0);
+  return {
+    developerCharges: toCredits(developer),
+    agentFunded: toCredits(funded),
+    agentEstimatedSpend: toCredits(agentSpend),
+    total: toCredits(developer + agentSpend),
+    source,
+    note: CREDITS_NOTE,
+  };
+}
+
 export function shareText(s: Snapshot): string {
-  return `I just shipped "${s.app.name}", a private-data agent on @terminal3io: ${s.uniqueDids} unique DIDs, ${s.calls.total} calls, every one on the ledger. Built with Sealkit.`;
+  return `I just shipped "${s.app.name}", a private-data agent on @terminal3io: ${s.uniqueDids} unique DIDs, ${s.calls.total} calls and ${String(Math.round(s.credits.total))} credits, every call on the ledger. Built with Sealkit.`;
 }
 
 export function shareUrl(s: Snapshot, pageUrl: string): string {

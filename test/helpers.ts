@@ -23,6 +23,24 @@ import type {
 import { getTemplate } from "../src/templates.js";
 
 export const TID = "ab".repeat(20);
+
+/**
+ * Base-unit costs. store and check are measured on testnet (14 Dec 2026, self
+ * calls on the vault); the others are filled in from the measured e2e run and
+ * otherwise stand in. agentCall: an agent funded 5 credits ran exactly one check.
+ */
+export const COST = {
+  register: 1_500_000_000,
+  map: 20_000_000,
+  seal: 10_000_000,
+  grant: 15_000_000,
+  store: 90_098_749,
+  check: 40_106_772,
+  fundFee: 1_000_000,
+  org: 30_000_000,
+  agent: 30_000_000,
+  agentCall: 4_000_000,
+};
 export const DID = `did:t3n:${TID}`;
 export const AGENT = `did:t3n:${"cd".repeat(20)}`;
 export const ORG = `did:t3n:${"ef".repeat(20)}`;
@@ -39,6 +57,12 @@ type Method = keyof T3Session | "signIn" | "invokeAsAgent";
 /** In-memory Terminal 3: enough state to exercise every tool, with per-method failure injection. */
 export class FakeT3 implements T3Gateway {
   balance = 20_000 * 1_000_000;
+  /**
+   * Costs in base units, shaped like Terminal 3 testnet on 14 Dec 2026: balance
+   * moves on every metered step while getUsage returns no entries.
+   */
+  costs = { register: COST.register, map: COST.map, seal: COST.seal, grant: COST.grant, store: COST.store, check: COST.check, fundFee: COST.fundFee, org: COST.org, agent: COST.agent, agentCall: COST.agentCall };
+  agentBalance = 0;
   orgs: string[] = [];
   agents: { did: string; org: string; name: string }[] = [];
   contracts = new Map<string, { version: string; id: number }>();
@@ -77,6 +101,11 @@ export class FakeT3 implements T3Gateway {
 
   invokeAsAgent(key: string, _env: T3Environment, request: AgentInvokeRequest): Promise<unknown> {
     this.check("invokeAsAgent");
+    if (this.agentBalance < this.costs.agentCall) {
+      this.activity.push({ ...entry(this.activity.length + 1, request.contract, request.functionName, "agent", AGENT, request.piiDid), outcome: "denied" });
+      throw new SealkitError("INSUFFICIENT_CREDIT", "agent call: the calling DID is out of credit (HTTP 403, insufficient_credit).", "top up");
+    }
+    this.agentBalance -= this.costs.agentCall;
     this.agentCalls.push({ key, request });
     this.activity.push(entry(this.activity.length + 1, request.contract, request.functionName, "agent", AGENT, request.piiDid));
     return Promise.resolve(this.agentResult);
@@ -96,18 +125,21 @@ export class FakeT3 implements T3Gateway {
       },
       async createOrganisation(name: string) {
         self.check("createOrganisation");
+        self.balance -= self.costs.org;
         const did = name === "Sealkit apps" ? ORG : `did:t3n:${"99".repeat(20)}`;
         self.orgs.push(did);
         return did;
       },
       async createAgent(org: string, name: string) {
         self.check("createAgent");
+        self.balance -= self.costs.agent;
         self.agents.push({ did: AGENT, org, name });
         return { agentDid: AGENT, apiKey: AGENT_KEY };
       },
       async fundAgent(did: string, amount: number) {
         self.check("fundAgent");
-        self.balance -= amount;
+        self.balance -= amount + self.costs.fundFee;
+        self.agentBalance += amount;
         self.funded.push({ did, amount });
         return { seqNo: 7 };
       },
@@ -120,25 +152,29 @@ export class FakeT3 implements T3Gateway {
         const name = `z:${TID}:${input.tail}`;
         const id = self.nextId++;
         self.contracts.set(name, { version: input.version, id });
-        self.usage.push({ seq_no: self.usage.length + 1, kind: "charge", amount: 1_000_000_000, timestamp_ms: 1, direction: "out", reason: { kind: "contract_register", script_name: name, version: input.version } });
+        self.balance -= self.costs.register;
         return { name, contractId: id };
       },
       async upsertPrivateMap(tail: string, ids: number[]) {
         self.check("upsertPrivateMap");
+        self.balance -= self.costs.map;
         const existed = self.maps.has(tail);
         self.maps.set(tail, ids);
         return existed ? "updated" : "created";
       },
       async sealSecret(map: string, key: string, value: string) {
         self.check("sealSecret");
+        self.balance -= self.costs.seal;
         self.secrets.set(`${map}/${key}`, value);
       },
       async grant(grants: Grant[]) {
         self.check("grant");
+        self.balance -= self.costs.grant;
         self.grants.push(...grants);
       },
       async executeSelf(input) {
         self.check("executeSelf");
+        self.balance -= input.functionName === "store" || input.functionName === "save-traveller" ? self.costs.store : self.costs.check;
         self.selfCalls.push(input);
         self.activity.push(entry(self.activity.length + 1, input.contract, input.functionName, "human", DID, DID));
         return self.selfResult;

@@ -12,7 +12,7 @@
  * The project lives in .sealkit-e2e/<template> (git-ignored) so a re-run reuses
  * the same contract and agent instead of creating new ones.
  */
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
@@ -25,6 +25,7 @@ const flag = (name: string): string | undefined => {
 const template = flag("--template") ?? "flight";
 if (template !== "flight" && template !== "vault") throw new Error("--template must be flight or vault");
 const refund = flag("--fund");
+const registerVersion = flag("--register-version");
 
 if (!process.env.T3N_API_KEY) {
   console.error("T3N_API_KEY is not set. Claim a key at https://www.terminal3.io/claim-page and put T3N_API_KEY=... in this repo's .env (never in a chat).");
@@ -70,13 +71,18 @@ if ((account.account?.credits ?? 0) < (template === "flight" ? 1500 : 1200)) {
 await step("sealkit_scaffold", { template, projectDir });
 await step("sealkit_build", { projectDir });
 const agent = (await step("sealkit_setup_agent", { projectDir })) as { agent: { status: string } };
-await step("sealkit_register", { projectDir });
+await step("sealkit_register", { projectDir, ...(registerVersion !== undefined && { version: registerVersion }) });
 if (template === "flight") await step("sealkit_seal_secret", { projectDir });
 await step("sealkit_grant", { projectDir });
-const credits = refund !== undefined ? Number(refund) : agent.agent.status === "created" ? (template === "flight" ? 300 : 5) : 0;
+// Initial funding is the template's measured top-up size; afterwards sealkit_test_call keeps the agent above its floor itself.
+const credits = refund !== undefined ? Number(refund) : agent.agent.status === "created" ? (template === "flight" ? 300 : 125) : 0;
 if (credits > 0) await step("sealkit_fund_agent", { projectDir, credits });
 await step("sealkit_test_call", { projectDir });
 await step("sealkit_activity_log", { projectDir, limit: 10 });
 await step("sealkit_traction", { projectDir, publish: Boolean(process.env.SEALKIT_TRACTION_URL) });
 await client.close();
+const m = JSON.parse(await readFile(join(projectDir, ".sealkit.json"), "utf8")) as { spend?: { step: string; charged: number; transfer?: number; failed?: boolean; at: string }[]; agentLedger?: unknown };
+console.log("\nMeasured costs this project (credits, balance before minus after each step):");
+for (const e of m.spend ?? []) console.log(`  ${e.at}  ${e.step.padEnd(22)} ${(e.charged / 1e6).toFixed(6)}${e.transfer === undefined ? "" : `  (+ ${String(e.transfer / 1e6)} moved to agent)`}${e.failed === true ? "  FAILED" : ""}`);
+console.log("Agent ledger:", JSON.stringify(m.agentLedger));
 console.log(`\nE2E passed on Terminal 3 testnet. Project: ${projectDir}`);

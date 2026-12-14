@@ -268,7 +268,8 @@ describe("sealkit_fund_agent", () => {
     h.t3.balance = 100 * 1_000_000;
     expect((await call(h, "sealkit_fund_agent", { projectDir: dir, credits: 300 })).body.error).toMatchObject({ code: "INSUFFICIENT_CREDIT" });
     const r = await call(h, "sealkit_fund_agent", { projectDir: dir, credits: 50 });
-    expect(String(r.body.note)).toContain("at least 300");
+    expect(r.body.funded).toMatchObject({ credits: 50, transferFeeCredits: 1 });
+    expect(r.body.agentEstimatedCredits).toBe(50);
   });
 });
 

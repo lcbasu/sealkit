@@ -40,7 +40,16 @@ export interface Template {
   egressHosts: readonly string[];
   agentFunctions: readonly string[];
   selfFunctions: readonly string[];
-  minAgentCredits: number;
+  /** Agent credit policy. Terminal 3 has no call that reads an agent's balance, so Sealkit keeps an estimate. */
+  agentCredits: {
+    /** Estimated credits one agent call costs (upper bound; see source). */
+    perCall: number;
+    /** Top up before an agent call when the estimated balance is below this. */
+    floor: number;
+    /** Credits moved per top-up (initial funding and automatic top-ups). */
+    topUp: number;
+    source: string;
+  };
   keywords: readonly string[];
   sampleCalls: readonly SampleCall[];
 }
@@ -82,7 +91,12 @@ export const TEMPLATES: readonly Template[] = [
     egressHosts: ["api.duffel.com"],
     agentFunctions: ["search-offers", "book-offer"],
     selfFunctions: ["save-traveller", "forget-traveller"],
-    minAgentCredits: 300,
+    agentCredits: {
+      perCall: 50,
+      floor: 100,
+      topUp: 300,
+      source: "Terminal 3 flight-booking docs: one search used 5 credits, 100 covered one search and one booking, fund at least 300. Not yet measured by Sealkit.",
+    },
     keywords: ["flight", "fly", "book", "booking", "travel", "trip", "airline", "passport", "duffel", "ticket", "itinerary"],
     sampleCalls: [
       {
@@ -113,7 +127,13 @@ export const TEMPLATES: readonly Template[] = [
     egressHosts: [],
     agentFunctions: ["check"],
     selfFunctions: ["store", "forget"],
-    minAgentCredits: 5,
+    agentCredits: {
+      perCall: 41,
+      floor: 82,
+      topUp: 125,
+      source:
+        "Measured on testnet 14 Dec 2026 (Sealkit e2e): the same check as a self call cost 40.106772 credits; an agent funded 5 credits ran one check, then the next was refused with insufficient_credit.",
+    },
     keywords: ["kyc", "age", "income", "vault", "verify", "verification", "bank", "check", "eligibility", "eligible", "loan", "credit", "onboarding", "compliance"],
     sampleCalls: [
       { function: "store", as: "self", inputFile: "examples/customer.json", note: "Seals the fictional sample customer as you." },

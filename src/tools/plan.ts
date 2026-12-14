@@ -39,7 +39,7 @@ export const planTool = defineTool({
           tool: "sealkit_grant",
           why: `Let the agent call ${template.agentFunctions.join(", ")}${template.egressHosts.length > 0 ? ` with egress to ${template.egressHosts.join(", ")} only` : " (no egress)"}.`,
         },
-        { tool: "sealkit_fund_agent", why: `The agent pays for its own calls; it needs at least ${template.minAgentCredits} credits.` },
+        { tool: "sealkit_fund_agent", why: `The agent pays for its own calls; it needs at least ${template.agentCredits.topUp} credits.` },
         { tool: "sealkit_test_call", why: "Run the sample calls: as the customer, then as the agent." },
         { tool: "sealkit_activity_log", why: "Show the tamper-evident activity log entries for the calls." },
         { tool: "sealkit_traction", why: "Build the app's traction snapshot (unique DIDs, calls, credits, receipts) and optionally publish it." },

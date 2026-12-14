@@ -217,3 +217,13 @@ describe("mapT3Error", () => {
     expect(mapT3Error(own, "y")).toBe(own);
   });
 });
+
+describe("insufficient_credit from invoke", () => {
+  it("maps the node's insufficient_credit reason to INSUFFICIENT_CREDIT", () => {
+    // Shape observed on testnet 14 Dec 2026: invoke() threw InvokeError status 403, reason "insufficient_credit".
+    const e = mapT3Error(new sdk.InvokeError("invoke request failed: server returned HTTP 403", 403, "insufficient_credit"), "agent call check");
+    expect(e.code).toBe("INSUFFICIENT_CREDIT");
+    expect(e.message).toContain("HTTP 403");
+    expect(mapT3Error(new sdk.InvokeError("x", undefined, "insufficient_credit"), "a").message).toContain("HTTP ?");
+  });
+});

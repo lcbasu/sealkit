@@ -90,6 +90,8 @@ export const tractionTool = defineTool({
         maps: template.maps.map((m) => `z:${tid}:${m}`),
         entries,
         usage,
+        ...(manifest.spend !== undefined && { spend: manifest.spend }),
+        ...(manifest.agentLedger !== undefined && { agentLedger: manifest.agentLedger }),
         truncated,
         now: ctx.deps.now(),
       }),

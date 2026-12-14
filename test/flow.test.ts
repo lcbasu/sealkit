@@ -67,7 +67,7 @@ describe("flight template, prompt to traction", () => {
 
     const traction = await call(h, "sealkit_traction", { projectDir: dir, appName: "Blind flight booker" });
     const snap = traction.body.snapshot as Record<string, unknown>;
-    expect(snap).toMatchObject({ uniqueDids: 2, customers: 1, agents: 1, calls: { total: 2, success: 2, denied: 0, error: 0 }, credits: { developerCharges: 1000 } });
+    expect(snap).toMatchObject({ uniqueDids: 2, customers: 1, agents: 1, calls: { total: 2, success: 2, denied: 0, error: 0 }, credits: { developerCharges: 1716.098749, agentFunded: 300, agentEstimatedSpend: 50, total: 1766.098749, source: "balance-ledger" } });
     expect(traction.body.published).toBe(false);
 
     // One sign-in for the whole run: the session is cached.

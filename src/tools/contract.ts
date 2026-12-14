@@ -41,16 +41,17 @@ export const registerTool = defineTool({
       contractId = id;
       status = "already-registered";
     } else {
-      const result = await session.registerContract({ tail: manifest.tail, version, wasm: wasm.bytes });
+      const { result } = await ctx.metered(projectDir, session, `register ${version}`, () => session.registerContract({ tail: manifest.tail, version, wasm: wasm.bytes }));
       contractId = result.contractId;
       status = "registered";
     }
-    manifest.version = version;
-    manifest.registered = { name: contract, version, contractId, at: ctx.deps.now().toISOString() };
-    await writeManifest(projectDir, manifest);
+    const fresh = (await readManifest(projectDir)).manifest;
+    fresh.version = version;
+    fresh.registered = { name: contract, version, contractId, at: ctx.deps.now().toISOString() };
+    await writeManifest(projectDir, fresh);
 
     const maps: Record<string, "created" | "updated"> = {};
-    for (const tail of template.maps) maps[tail] = await session.upsertPrivateMap(tail, [contractId]);
+    for (const tail of template.maps) maps[tail] = (await ctx.metered(projectDir, session, `map ${tail}`, () => session.upsertPrivateMap(tail, [contractId]))).result;
     return {
       status,
       contract,
@@ -93,7 +94,7 @@ export const sealSecretTool = defineTool({
       if (s.mustMatch !== undefined && !s.mustMatch.test(value)) {
         throw new SealkitError("INVALID_INPUT", `${s.env} is not a test-mode key. Sealkit seals test keys only (testnet).`, s.hint);
       }
-      await session.sealSecret(s.map, s.key, value);
+      await ctx.metered(projectDir, session, `seal ${s.key}`, () => session.sealSecret(s.map, s.key, value));
       sealed.push({ env: s.env, map: `z:<tid>:${s.map}`, key: s.key });
     }
     return { sealed, value: "not shown", next: "sealkit_grant" };
@@ -137,7 +138,7 @@ export const grantTool = defineTool({
     const agentDid = ctx.requireEnv(env, "AGENT_DID", "Run sealkit_setup_agent first.");
     const contract = canonicalContract(session.tenantDid, manifest.tail);
     const grants: Grant[] = fns.map((fn) => ({ grantee: agentDid, contract_id: contract, function: fn, scopes: [], allowed_hosts: allowed }));
-    await session.grant(grants);
+    await ctx.metered(projectDir, session, "grant", () => session.grant(grants));
     const extra = allowed.filter((h) => !template.egressHosts.includes(h));
     return {
       granted: { agent: agentDid, contract, functions: fns, egressHosts: allowed },

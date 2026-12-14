@@ -51,6 +51,14 @@ export function mapT3Error(err: unknown, action: string): SealkitError {
     );
   }
   if (err instanceof InvokeError) {
+    if (err.reason === "insufficient_credit") {
+      return new SealkitError(
+        "INSUFFICIENT_CREDIT",
+        `${action}: the node refused the call: the calling DID is out of credit (HTTP ${String(err.status ?? "?")}, insufficient_credit).`,
+        "For an agent: sealkit_test_call tops it up automatically (unless SEALKIT_AUTO_TOPUP=off), or run sealkit_fund_agent. For you: claim more test credits.",
+        { cause: err },
+      );
+    }
     if (err.status === 403) {
       return new SealkitError(
         "AGENT_FORBIDDEN",

@@ -70,6 +70,40 @@ export class ToolContext {
     this.sessions.clear();
   }
 
+  /**
+   * Run a spending step and record what it cost the developer, measured as the
+   * balance before minus after. Terminal 3 testnet's usage feed (getUsage)
+   * returns no entries, so balance deltas are the only reliable meter; reads
+   * of the balance are free (measured: 0 base units). Failed attempts are
+   * recorded too, because Terminal 3 charges on attempt.
+   */
+  async metered<T>(projectDir: string, session: T3Session, step: string, fn: () => Promise<T>, transfer = 0): Promise<{ result: T; charged: number }> {
+    const before = (await this.retryRead(() => session.getBalance())).available;
+    let failed = false;
+    try {
+      const result = await fn();
+      const charged = await this.recordSpend(projectDir, session, step, before, transfer, false);
+      return { result, charged };
+    } catch (err) {
+      failed = true;
+      throw err;
+    } finally {
+      if (failed) await this.recordSpend(projectDir, session, step, before, 0, true).catch(() => undefined);
+    }
+  }
+
+  private async recordSpend(projectDir: string, session: T3Session, step: string, before: number, transfer: number, failed: boolean): Promise<number> {
+    const after = (await this.retryRead(() => session.getBalance())).available;
+    const charged = Math.max(0, before - after - transfer);
+    const { manifest } = await readManifest(projectDir);
+    manifest.spend = [
+      ...(manifest.spend ?? []),
+      { step, charged, ...(transfer > 0 && { transfer }), ...(failed && { failed: true }), at: this.deps.now().toISOString() },
+    ];
+    await writeManifest(projectDir, manifest);
+    return charged;
+  }
+
   /** Retry an idempotent read on transient failures only (never a billable write or agent call). */
   async retryRead<T>(fn: () => Promise<T>, attempts = 3): Promise<T> {
     let last: unknown;
@@ -126,6 +160,25 @@ export async function exists(path: string): Promise<boolean> {
   }
 }
 
+/** One spending step, measured as the developer's balance before minus after (getBalance reads are free). Base units. */
+export interface SpendEntry {
+  step: string;
+  /** Credits consumed by the step itself (base units), excluding any transfer to the agent. */
+  charged: number;
+  /** Credits moved to the agent in this step (base units), if any. */
+  transfer?: number;
+  failed?: boolean;
+  at: string;
+}
+
+/** Sealkit's estimate of the agent's balance: Terminal 3 has no call that reads an agent's balance. Base units. */
+export interface AgentLedger {
+  did: string;
+  funded: number;
+  estSpent: number;
+  calls: number;
+}
+
 export interface Manifest {
   sealkit: 1;
   template: Template["id"];
@@ -135,6 +188,8 @@ export interface Manifest {
   scaffoldedAt: string;
   registered?: { name: string; version: string; contractId: number; at: string };
   traction?: { appId: string; pageUrl: string };
+  spend?: SpendEntry[];
+  agentLedger?: AgentLedger;
 }
 
 const manifestSchema = z.object({
@@ -146,6 +201,18 @@ const manifestSchema = z.object({
   scaffoldedAt: z.string(),
   registered: z.object({ name: z.string(), version: z.string(), contractId: z.number().int().nonnegative(), at: z.string() }).optional(),
   traction: z.object({ appId: z.string(), pageUrl: z.string() }).optional(),
+  spend: z
+    .array(
+      z.object({
+        step: z.string(),
+        charged: z.number(),
+        transfer: z.number().optional(),
+        failed: z.boolean().optional(),
+        at: z.string(),
+      }),
+    )
+    .optional(),
+  agentLedger: z.object({ did: z.string(), funded: z.number(), estSpent: z.number(), calls: z.number().int() }).optional(),
 });
 
 export const MANIFEST = ".sealkit.json";

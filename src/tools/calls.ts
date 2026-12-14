@@ -1,7 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { z } from "zod";
 import { projectDirSchema, readManifest, resolveInside, type ToolContext, type Manifest } from "../context.js";
-import { SealkitError } from "../errors.js";
+import { autoTopUpEnabled, ensureAgentFloor, recordAgentCall, topUpAfterRefusal, type TopUp } from "../agent-credits.js";
+import { SealkitError, isSealkitError } from "../errors.js";
 import { canonicalContract, type ActivityEntry } from "../t3/gateway.js";
 import { flightSearchInput, type SampleCall, type Template } from "../templates.js";
 import { defineTool, shortDid } from "./types.js";
@@ -43,12 +44,25 @@ async function runCall(ctx: ToolContext, projectDir: string, manifest: Manifest,
   const version = manifest.registered.version;
   const started = ctx.deps.now().getTime();
   let result: unknown;
+  const topUps: TopUp[] = [];
   if (call.as === "self") {
-    result = await session.executeSelf({ contract, version, functionName: call.function, input });
+    result = (await ctx.metered(projectDir, session, `call ${call.function}`, () => session.executeSelf({ contract, version, functionName: call.function, input }))).result;
   } else {
     const agentKey = ctx.requireEnv(env, "AGENT_API_KEY", "Run sealkit_setup_agent first (it saves AGENT_API_KEY to .env).");
-    // Not retried: a contract call is billed on attempt and may have sent an outbound request.
-    result = await ctx.deps.gateway.invokeAsAgent(agentKey, t3env, { contract, version, functionName: call.function, piiDid: session.tenantDid, input });
+    const agentDid = ctx.requireEnv(env, "AGENT_DID", "Run sealkit_setup_agent first (it saves AGENT_DID to .env).");
+    const pre = await ensureAgentFloor(ctx, projectDir, session, template, agentDid, env);
+    if (pre !== null) topUps.push(pre);
+    const invokeOnce = () => ctx.deps.gateway.invokeAsAgent(agentKey, t3env, { contract, version, functionName: call.function, piiDid: session.tenantDid, input });
+    try {
+      // Not retried on other errors: a contract call is billed on attempt and may have sent an outbound request.
+      result = await invokeOnce();
+    } catch (err) {
+      if (!(isSealkitError(err) && err.code === "INSUFFICIENT_CREDIT" && autoTopUpEnabled(env))) throw err;
+      // Refused for credit before the contract ran, so one retry after a top-up is not a duplicate call.
+      topUps.push(await topUpAfterRefusal(ctx, projectDir, session, template, agentDid));
+      result = await invokeOnce();
+    }
+    await recordAgentCall(projectDir, template, agentDid);
   }
   const privateFile = call.as === "self" && call.inputFile !== undefined && !call.inputFile.startsWith("examples/");
   return {
@@ -56,6 +70,9 @@ async function runCall(ctx: ToolContext, projectDir: string, manifest: Manifest,
     as: call.as === "self" ? `you (${shortDid(session.tenantDid)})` : "your agent, on your behalf",
     ms: ctx.deps.now().getTime() - started,
     result: clip(result),
+    ...(topUps.length > 0 && {
+      agentTopUps: topUps.map((t) => ({ credits: t.credits, reason: t.reason, transferFeeCredits: t.feeBaseUnits / 1_000_000 })),
+    }),
     ...(privateFile && { reminder: `Sealed. Ask the developer to delete ${call.inputFile ?? ""} now so no copy is left for an AI assistant to read.` }),
   };
 }

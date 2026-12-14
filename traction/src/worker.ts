@@ -186,7 +186,7 @@ export function renderPage(app: AppRecord, snap: Snapshot | null, pageUrl: strin
     stat(String(snap.customers), "customers served"),
     stat(String(snap.agents), "agents"),
     stat(String(snap.calls.total), "calls on the ledger"),
-    stat(snap.credits.developerCharges.toLocaleString("en-US", { maximumFractionDigits: 2 }), "credits charged to the owner"),
+    stat(snap.credits.total.toLocaleString("en-US", { maximumFractionDigits: 2 }), "credits consumed"),
   ].join("");
   const outcomes = `<p><span class="ok">${String(snap.calls.success)} succeeded</span> · ${String(snap.calls.denied)} denied · <span class="bad">${String(snap.calls.error)} failed</span>${snap.firstCallAt === undefined ? "" : ` · first call ${escapeHtml(snap.firstCallAt.slice(0, 10))}`}${snap.truncated ? " · older history not counted" : ""}</p>`;
   const fns = Object.entries(snap.byFunction)
@@ -200,7 +200,7 @@ export function renderPage(app: AppRecord, snap: Snapshot | null, pageUrl: strin
     )
     .join("");
   const share = `<p><a class="share" href="${escapeHtml(shareUrl(snap, pageUrl))}" rel="noopener" target="_blank">Share on X</a></p>`;
-  return `${head}${top}<div class="grid">${stats}</div>${share}<section><h2>Calls</h2>${outcomes}<table><thead><tr><th>Function</th><th>Calls</th></tr></thead><tbody>${fns}</tbody></table></section><section><h2>Latest receipts</h2><div class="scroll"><table><thead><tr><th>Seq</th><th>UTC</th><th>Function</th><th>Outcome</th><th>Caller</th><th>Actor</th><th>For</th><th>Entry hash</th></tr></thead><tbody>${receipts}</tbody></table></div><p class="note">Snapshot ${escapeHtml(snap.generatedAt)}. ${escapeHtml(snap.credits.note)}</p></section>${foot}`;
+  return `${head}${top}<div class="grid">${stats}</div>${share}<section><h2>Calls</h2>${outcomes}<table><thead><tr><th>Function</th><th>Calls</th></tr></thead><tbody>${fns}</tbody></table></section><section><h2>Latest receipts</h2><div class="scroll"><table><thead><tr><th>Seq</th><th>UTC</th><th>Function</th><th>Outcome</th><th>Caller</th><th>Actor</th><th>For</th><th>Entry hash</th></tr></thead><tbody>${receipts}</tbody></table></div><p class="note">Credits: ${escapeHtml(snap.credits.developerCharges.toLocaleString("en-US", { maximumFractionDigits: 2 }))} charged to the owner, ${escapeHtml(snap.credits.agentEstimatedSpend.toLocaleString("en-US", { maximumFractionDigits: 2 }))} spent by agents (estimate) of ${escapeHtml(snap.credits.agentFunded.toLocaleString("en-US", { maximumFractionDigits: 2 }))} funded. Snapshot ${escapeHtml(snap.generatedAt)}. ${escapeHtml(snap.credits.note)}</p></section>${foot}`;
 }
 
 function landing(): string {
