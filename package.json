@@ -1,0 +1,64 @@
+{
+  "name": "sealkit-mcp",
+  "version": "0.1.0",
+  "description": "MCP server, Claude Code plugin and Codex skill that ships a private-data agent on Terminal 3 from one prompt.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "author": "Lokesh Basu",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lcbasu/sealkit.git"
+  },
+  "keywords": [
+    "mcp",
+    "terminal3",
+    "t3n",
+    "tee",
+    "privacy",
+    "agents",
+    "claude-code",
+    "codex"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "sealkit": "dist/index.js"
+  },
+  "main": "dist/server.js",
+  "files": [
+    "dist",
+    "plugin",
+    "codex",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "npm run build",
+    "start": "node dist/index.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage",
+    "check": "npm run lint && npm run typecheck && npm run coverage",
+    "e2e:real": "npm run build && tsx --env-file-if-exists=.env scripts/e2e-real.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@terminal3/t3n-client": "0.11.0",
+    "@terminal3/t3n-sdk": "5.47.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "22.20.8",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.17.0",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "5.1.2"
+  }
+}

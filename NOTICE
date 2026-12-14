@@ -1,0 +1,19 @@
+Sealkit
+Copyright 2026 Lokesh Basu
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Sealkit contains no Terminal 3 source code. Its scaffold step fetches Terminal 3's
+public sample contracts at pinned commits into the developer's own project, where
+they keep their upstream licences:
+
+- agent-vault-starter, https://github.com/Terminal-3/agent-vault-starter
+  Commit 1c133f9035ed92db793daef0ce464beb87608014. Apache-2.0.
+  "Agent Vault Starter, Copyright 2026 Terminal 3" (upstream NOTICE).
+- z-tenant-flight, https://github.com/Terminal-3/z-tenant-flight
+  Commit 57567d7ac179f32d2de8d00247ae391506bd10f1. Declared MIT in its Cargo.toml;
+  the repository ships no LICENSE file.
+
+Sealkit depends on @terminal3/t3n-sdk and @terminal3/t3n-client (MIT,
+Copyright (c) 2024 T3n Team) and on @modelcontextprotocol/sdk (MIT).
+Terminal 3 is a trademark of its owner; Sealkit is an independent project.

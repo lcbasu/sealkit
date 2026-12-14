@@ -1,0 +1,15 @@
+{
+  "name": "sealkit",
+  "description": "Sealkit: ship a private-data agent on Terminal 3 from one prompt.",
+  "owner": { "name": "Lokesh Basu" },
+  "plugins": [
+    {
+      "name": "sealkit",
+      "source": "./plugin",
+      "description": "MCP tools and a skill that scaffold, build, register, seal, grant and test a private-data agent on Terminal 3 testnet, then publish its traction page.",
+      "version": "0.1.0",
+      "category": "development",
+      "tags": ["terminal3", "privacy", "tee", "agents", "mcp"]
+    }
+  ]
+}
