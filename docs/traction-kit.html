@@ -488,7 +488,7 @@ flowchart LR
     <tr><th>Step</th><th>Do this</th><th>Source · confidence</th></tr>
     <tr><td class="w-id">0</td><td>Have Node.js 22+, git and Rust, then<br><code>rustup target add wasm32-wasip2</code></td><td><span class="src">README.md:27; package.json engines · high</span></td></tr>
     <tr><td class="w-id">1</td><td>Install from npm:<br><code>claude mcp add sealkit -- npx -y sealkit-mcp</code><br>Codex: <code>codex mcp add sealkit -- npx -y sealkit-mcp</code><br>Plugin with the skill: <code>claude plugin install sealkit --marketplace lcbasu/sealkit</code><br>Claim a free key and test credits at <code>https://www.terminal3.io/claim-page</code> (shown once).</td><td><span class="src">npm view sealkit-mcp: 0.1.0 latest, bin <code>sealkit</code>; <code>claude plugin install --help</code> lists <code>--marketplace</code>; README.md:22,31 · high. npm form not run end to end here · moderate</span></td></tr>
-    <tr><td class="w-id">2</td><td>Ask: <em>"Build me an agent that checks a customer's age and KYC without seeing their data. Put it in ~/agents/age-check. Scaffold it first, then tell me what to put in .env."</em><br>When asked, in your own editor add to that folder's <code>.env</code>:<br><code>T3N_API_KEY=&lt;from the claim page&gt;</code><br><code>SEALKIT_TRACTION_URL=https://sealkit-traction.lokesh-4ec.workers.dev</code></td><td><span class="src">"age", "kyc", "check" pick the vault template, no vendor key: src/templates.ts:137,150 · high. Scaffold refuses a non-empty folder: src/tools/scaffold.ts:68, so the folder must not hold .env first · high</span></td></tr>
+    <tr><td class="w-id">2</td><td>Ask: <em>"Build me an agent that checks a customer's age and KYC without seeing their data. Put it in ~/agents/age-check. Tell me what to put in .env."</em><br>When asked, in your own editor add to that folder's <code>.env</code>:<br><code>T3N_API_KEY=&lt;from the claim page&gt;</code><br><code>SEALKIT_TRACTION_URL=https://sealkit-traction.lokesh-4ec.workers.dev</code></td><td><span class="src">"age", "kyc", "check" pick the vault template, no vendor key: src/templates.ts:137,150 · high. Since 0.1.1 scaffold accepts a folder holding only .env, .env.local or .DS_Store and keeps your .env: src/tools/scaffold.ts:11,71-82 · high</span></td></tr>
     <tr><td class="w-id">3</td><td>The agent ends with <code>sealkit_activity_log</code> (receipts: caller, on behalf of, outcome, entry hash) and <code>sealkit_traction</code> with <code>publish: true</code>: a page at <code>/a/app_…</code> and a Share on X link tagging @terminal3io.</td><td><span class="src">plugin/skills/sealkit/SKILL.md:24; src/tools/traction.ts:99-118; src/traction-schema.ts:191 · high</span></td></tr>
   </table></div>
   <p class="small">Cost on testnet credits (vault): first run about 1,700 plus 125 moved to the agent; a re-run about 90. <span class="src">README.md:73-74, measured 14 Dec 2026 · high</span> "10 minutes" is not timed; the first Rust build varies · low.</p>
@@ -543,7 +543,7 @@ flowchart LR
   <figure>
     <div class="dia dia-wide"><pre class="mermaid">
 flowchart LR
-  A["Builder&lt;br/&gt;own claim-page key = own DID"]:::new --> B["sealkit-mcp 0.1.0&lt;br/&gt;12 tools"]:::built
+  A["Builder&lt;br/&gt;own claim-page key = own DID"]:::new --> B["sealkit-mcp 0.1.1&lt;br/&gt;12 tools"]:::built
   B --> C["Terminal 3 testnet&lt;br/&gt;register, grant, calls"]:::ext
   C --> D["Activity log&lt;br/&gt;who, for whom, hash"]:::ext
   D --> E["sealkit_traction&lt;br/&gt;src/tools/traction.ts"]:::built
@@ -573,7 +573,7 @@ flowchart LR
     <tr><td class="w-id">D-2</td><td>Offer a small bounty?</td><td>Cash per traction page · public thanks + "Built with Sealkit" list · none</td><td><span class="pill p-good">Thanks + list, no cash: paid DIDs can read as bought usage</span></td></tr>
     <tr><td class="w-id">D-3</td><td>Launch time?</td><td>Morning IST · 19:30 IST (US morning)</td><td><span class="pill p-good">Thu 17 Dec, 19:30 IST: X, then Telegram and Discord within 30 min</span></td></tr>
     <tr><td class="w-id">D-4</td><td>Where do builders publish pages?</td><td>Your shared Worker · each deploys their own</td><td><span class="pill p-good">Shared Worker: one line in .env, all pages on one host</span></td></tr>
-    <tr><td class="w-id">D-5</td><td>Fix scaffold before launch? It refuses a folder that already holds .env (src/tools/scaffold.ts:68), which a first-time user creates when check_account asks for the key.</td><td>Patch 0.1.1 (allow a folder holding only .env) · rely on the "scaffold first" wording</td><td><span class="pill p-good">Patch 0.1.1 on 17 Dec before the launch post</span></td></tr>
+    <tr><td class="w-id">D-5</td><td>Fix scaffold before launch? A first-time user creates .env when check_account asks for the key.</td><td>Patch 0.1.1 (allow a folder holding only .env, .env.local, .DS_Store)</td><td><span class="pill p-good">Done: 0.1.1 on npm 16 Dec (PR #3, src/tools/scaffold.ts:11,71-82)</span></td></tr>
     <tr><td class="w-id">D-6</td><td>README and plugin.json install from GitHub source today. Switch to npm?</td><td><code>npx -y sealkit-mcp</code> · keep <code>github:lcbasu/sealkit</code></td><td><span class="pill p-good">npm, in the same PR as D-5: faster, versioned installs</span></td></tr>
     <tr><td class="w-id">D-7</td><td>Ask Terminal 3 how judges count DIDs from tool users (plan D-3, still open)?</td><td>Separate question before launch · inside the launch post · don't ask</td><td><span class="pill p-good">Separate, polite question on 17 Dec morning</span></td></tr>
     <tr><td class="w-id">D-8</td><td>Discord invite link?</td><td>You supply it · skip Discord</td><td><span class="pill p-good">You supply it; not found in the repo</span></td></tr>
@@ -602,7 +602,7 @@ flowchart LR
   <details class="appendix">
     <summary>Evidence and risks<span class="small">Every claim with its source and confidence.</span></summary>
     <ul class="ruled">
-      <li><b>sealkit-mcp 0.1.0 is the latest on npm, bin <code>sealkit</code></b>: high · <span class="src">npm view sealkit-mcp, 16 Dec 2026; package.json</span></li>
+      <li><b>sealkit-mcp 0.1.1 is the latest on npm, bin <code>sealkit</code></b>: high · <span class="src">npm view sealkit-mcp, 16 Dec 2026; package.json</span></li>
       <li><b>12 MCP tools</b>: high · <span class="src">src/server.ts:18-29</span></li>
       <li><b>Plugin in plugin/, Codex rules in codex/AGENTS.md</b>: high · <span class="src">plugin/.claude-plugin/plugin.json; .claude-plugin/marketplace.json; codex/AGENTS.md</span></li>
       <li><b>Example page: flight template, 2 unique DIDs, 4 calls, 4 success</b>: high · <span class="src">GET https://sealkit-traction.lokesh-4ec.workers.dev/api/apps/app_tj7vr7mqa4sacvsu, 16 Dec 2026</span></li>
@@ -613,7 +613,7 @@ flowchart LR
       <li><b>Scoring: 80% credits across unique DIDs, 20% visibility; due 24 Dec 21:29 IST</b>: moderate · <span class="src">docs/plan.html, citing dorahacks.io/hackathon/2459/detail</span></li>
       <li><b>Telegram channel t.me/terminal3developer</b>: moderate · <span class="src">docs/plan.html (not opened today)</span></li>
       <li><b>X handle @terminal3io</b>: moderate · <span class="src">README.md:11; src/traction-schema.ts:191 (handle not checked on X today)</span></li>
-      <li><b>Risk: first-time scaffold conflict when .env exists</b> · D-5 patch; the quickstart prompt says "scaffold first" meanwhile · high</li>
+      <li><b>Fixed in 0.1.1: scaffold into a folder that already holds .env</b> · only .env, .env.local and .DS_Store may be there; .env is kept · high · <span class="src">src/tools/scaffold.ts:11,71-82; PR #3</span></li>
       <li><b>Risk: claim-page credit grant may not cover a first run (about 1,825 with the agent top-up)</b> · grant size unknown here; vault is the cheapest path · unknown</li>
       <li><b>Risk: judges may not count DIDs that use the tool on their own contracts</b> · D-7 asks; pages record DIDs either way · unknown</li>
       <li><b>Risk: no list of all pages on the Worker</b> · ask builders to reply with their page link; tally by hand on 22 Dec · high</li>
@@ -685,7 +685,7 @@ flowchart LR
   ];
   var STATUSES = ["To do", "In progress", "Needs your decision", "Blocked", "Done", "Moved"];
   var TASKS = [
-    { id: 1, s: "d17", st: "To do", size: "M", t: "Ship 0.1.1: scaffold fix + npm install lines (D-5, D-6)", what: "Allow scaffold into a folder holding only .env; README and plugin.json install from npm.", why: "Removes the one snag a first-time builder hits.", how: "PR on a branch, your review and merge, npm publish.", done: "Fresh folder with .env scaffolds cleanly; README shows npx -y sealkit-mcp.", ref: "src/tools/scaffold.ts:68" },
+    { id: 1, s: "d17", st: "To do", size: "M", t: "Ship 0.1.1: scaffold fix + npm install lines (D-5, D-6)", what: "Scaffold fix shipped in 0.1.1 (PR #3). Left: README and plugin.json install from npm.", why: "Removes the one snag a first-time builder hits.", how: "PR on a branch, your review and merge, npm publish.", done: "Fresh folder with .env scaffolds cleanly; README shows npx -y sealkit-mcp.", ref: "src/tools/scaffold.ts:68" },
     { id: 2, s: "d17", st: "To do", size: "S", t: "Ask T3 how tool-user DIDs count (D-7)", what: "One polite question in Telegram.", why: "Sets how to report traction on 24 Dec.", how: "Post before the launch post.", done: "Answer noted in plan.html.", ref: "docs/plan.html D-3" },
     { id: 3, s: "d17", st: "To do", size: "S", t: "19:30 IST: X launch, Telegram, Discord posts", what: "Paste drafts 1, 3, 4.", why: "Starts the week where T3 builders already are.", how: "X first, then Telegram and Discord within 30 min.", done: "Three live links. Watch: new pages reported by builders.", ref: "#mock" },
     { id: 4, s: "d18", st: "To do", size: "S", t: "Post the how-it-works thread on X", what: "Draft 2, five posts.", why: "Shows the steps and the receipts.", how: "Reply chain under the launch post.", done: "Thread live. Watch: calls success vs error on builder pages.", ref: "#mock" },
