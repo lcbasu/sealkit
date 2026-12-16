@@ -98,7 +98,7 @@ A payroll template will follow if Terminal 3 publishes a licensed payroll sample
 
 `traction/` is a Cloudflare Worker with KV. Each app gets `/a/<appId>` showing unique DIDs, customers, agents, calls by outcome and function, credits charged to the owner, and the latest ledger receipts, plus a Share on X button. Snapshots are submitted by the app owner (per-app token, stored only as a hash) from their own Terminal 3 activity log; the page says so.
 
-Deploy your own: `cd traction && npm ci && npx wrangler kv namespace create APPS`, paste the id into `wrangler.toml`, `npm run deploy`, then set `SEALKIT_TRACTION_URL` in your project's `.env`.
+Live instance: https://sealkit-traction.lokesh-4ec.workers.dev (example page: https://sealkit-traction.lokesh-4ec.workers.dev/a/app_tj7vr7mqa4sacvsu). Deploy your own: `cd traction && npm ci && npx wrangler kv namespace create APPS`, paste the id into `wrangler.toml`, `npm run deploy`, then set `SEALKIT_TRACTION_URL` in your project's `.env`.
 
 ## Develop
 
