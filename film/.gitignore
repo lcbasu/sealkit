@@ -1,0 +1,6 @@
+node_modules
+out/
+vo/
+stills/
+assets/data.js
+capture/check.jsonl
