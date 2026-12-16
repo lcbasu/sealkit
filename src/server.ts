@@ -11,7 +11,7 @@ import { scaffoldTool } from "./tools/scaffold.js";
 import { tractionTool } from "./tools/traction.js";
 import type { AnyToolDef } from "./tools/types.js";
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.1.1";
 
 // Order is the order a coding agent should call them in.
 export const TOOLS: readonly AnyToolDef[] = [

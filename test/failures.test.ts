@@ -87,6 +87,28 @@ describe("sealkit_scaffold", () => {
     expect((await call(h2, "sealkit_scaffold", { template: "vault", projectDir: d2 })).body.error).toMatchObject({ code: "SCAFFOLD_CONFLICT" });
   });
 
+  it("scaffolds into a folder that only holds the developer's .env, and keeps it", async () => {
+    const h = harness();
+    const dir = await tmp();
+    await writeFile(join(dir, ".env"), "T3N_API_KEY=placeholder\n");
+    await writeFile(join(dir, ".DS_Store"), "");
+    const r = await call(h, "sealkit_scaffold", { template: "vault", projectDir: dir });
+    expect(r.body.error).toBeUndefined();
+    expect(String(r.body.developerMustDo)).toMatch(/^Your \.env is kept/);
+    expect(await readFile(join(dir, ".env"), "utf8")).toBe("T3N_API_KEY=placeholder\n");
+  });
+
+  it("still refuses a folder with anything beyond env files, naming what it found", async () => {
+    const h = harness();
+    const dir = await tmp();
+    await writeFile(join(dir, ".env"), "x");
+    await writeFile(join(dir, "notes.txt"), "x");
+    const err = (await call(h, "sealkit_scaffold", { template: "vault", projectDir: dir })).body.error as { code: string; message: string };
+    expect(err.code).toBe("SCAFFOLD_CONFLICT");
+    expect(err.message).toContain("notes.txt");
+    expect(err.message).not.toContain(".env");
+  });
+
   it("refuses a fetched commit that does not match the pin", async () => {
     const h = harness();
     h.runner.headOverride = "0".repeat(40);

@@ -1,6 +1,6 @@
 {
   "name": "sealkit",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Ship a private-data agent on Terminal 3 from one prompt: scaffold from Terminal 3's samples, build WASM, register, seal the vendor key, grant one egress host, test, and publish a traction page.",
   "author": { "name": "Lokesh Basu" },
   "homepage": "https://github.com/lcbasu/sealkit",
