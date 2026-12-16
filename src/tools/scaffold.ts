@@ -6,6 +6,9 @@ import { SealkitError } from "../errors.js";
 import { getTemplate, type Template } from "../templates.js";
 import { defineTool } from "./types.js";
 
+
+/** Files a developer may create before scaffolding (keys go in .env first). */
+const PRE_SCAFFOLD_ALLOWED = new Set([".env", ".env.local", ".DS_Store"]);
 const ENV_EXAMPLE_HEADER = "# Sealkit: fill these in your own editor. Never paste a key into a chat.";
 
 export function envExampleFor(template: Template): string {
@@ -65,9 +68,18 @@ export const scaffoldTool = defineTool({
       }
       return { status: "already-scaffolded", projectDir, template: id, commit: manifest.upstream.commit, next: "sealkit_build" };
     }
-    if ((await exists(projectDir)) && (await readdir(projectDir)).length > 0) {
-      throw new SealkitError("SCAFFOLD_CONFLICT", `${projectDir} exists and is not empty.`, "Pass a new or empty folder as projectDir.");
+    // sealkit_check_account asks for keys in projectDir/.env before anything is scaffolded,
+    // so a folder holding only the developer's own env files still counts as empty.
+    const present = (await exists(projectDir)) ? await readdir(projectDir) : [];
+    const foreign = present.filter((f) => !PRE_SCAFFOLD_ALLOWED.has(f));
+    if (foreign.length > 0) {
+      throw new SealkitError(
+        "SCAFFOLD_CONFLICT",
+        `${projectDir} is not empty (${foreign.slice(0, 3).join(", ")}${foreign.length > 3 ? ", ..." : ""}).`,
+        "Pass a new or empty folder as projectDir. Only .env and .env.local may already be there.",
+      );
     }
+    const hadEnv = present.includes(".env");
     await mkdir(projectDir, { recursive: true });
     const git = (args: string[]) => ctx.deps.runner.run("git", args, { cwd: projectDir, timeoutMs: 5 * 60_000 });
     await git(["init", "--quiet"]);
@@ -99,7 +111,7 @@ export const scaffoldTool = defineTool({
       template: template.id,
       upstream: template.upstream,
       envTemplate: envExample,
-      developerMustDo: `Copy ${envExample} to .env and fill in ${["T3N_API_KEY", ...template.secrets.map((s) => s.env)].join(", ")} in your own editor.`,
+      developerMustDo: `${hadEnv ? "Your .env is kept. Make sure it has" : `Copy ${envExample} to .env and fill in`} ${["T3N_API_KEY", ...template.secrets.map((s) => s.env)].join(", ")} in your own editor.`,
       next: "sealkit_build",
     };
   },

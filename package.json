@@ -1,6 +1,6 @@
 {
   "name": "sealkit-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "MCP server, Claude Code plugin and Codex skill that ships a private-data agent on Terminal 3 from one prompt.",
   "license": "Apache-2.0",
   "type": "module",
